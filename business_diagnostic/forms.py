@@ -1,6 +1,44 @@
 import re
 
 from django import forms
+from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.forms import AuthenticationForm
+
+
+class DiagnosticAuthenticationForm(AuthenticationForm):
+    username = forms.CharField(
+        label="Nom d’utilisateur ou e-mail",
+        widget=forms.TextInput(
+            attrs={"autofocus": True, "autocomplete": "username"}
+        ),
+    )
+
+    def clean(self):
+        cleaned_data = forms.Form.clean(self)
+        username = cleaned_data.get("username")
+        password = cleaned_data.get("password")
+        if not username or not password:
+            return cleaned_data
+
+        self.user_cache = authenticate(
+            self.request, username=username, password=password
+        )
+        if self.user_cache is None:
+            user_model = get_user_model()
+            email_matches = list(
+                user_model._default_manager.filter(email__iexact=username)[:2]
+            )
+            if len(email_matches) == 1:
+                self.user_cache = authenticate(
+                    self.request,
+                    username=email_matches[0].get_username(),
+                    password=password,
+                )
+
+        if self.user_cache is None:
+            raise self.get_invalid_login_error()
+        self.confirm_login_allowed(self.user_cache)
+        return cleaned_data
 
 
 class DiagnosticApplicationForm(forms.Form):

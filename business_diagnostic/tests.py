@@ -207,7 +207,9 @@ class DiagnosticBackofficeTests(TestCase):
 
     def test_login_page_authenticates_diagnostic_admin_and_has_no_signup_link(self):
         user = get_user_model().objects.create_user(
-            username="diagnostic-admin", password="test-password"
+            username="diagnostic-admin",
+            email="diagnostic-admin@nursarl.com",
+            password="test-password",
         )
         user.user_permissions.add(
             Permission.objects.get(
@@ -226,6 +228,31 @@ class DiagnosticBackofficeTests(TestCase):
         self.assertContains(page, "Connexion")
         self.assertNotContains(page, "Créer un compte")
         self.assertRedirects(response, reverse("diagnostic-dashboard"))
+
+    def test_login_accepts_admin_email_and_redirects_to_dashboard(self):
+        user = get_user_model().objects.create_user(
+            username="email-admin",
+            email="email-admin@nursarl.com",
+            password="test-password",
+        )
+        user.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="business_diagnostic",
+                codename="view_diagnosticsubmission",
+            )
+        )
+        DiagnosticUser.objects.create(user=user, role=DiagnosticUser.ROLE_ADMIN)
+
+        response = self.client.post(
+            reverse("diagnostic-login"),
+            {"username": "email-admin@nursarl.com", "password": "test-password"},
+        )
+
+        self.assertRedirects(response, reverse("diagnostic-dashboard"))
+        self.assertEqual(
+            self.client.get(reverse("diagnostic-dashboard")).status_code,
+            200,
+        )
 
     def test_terminal_command_creates_admin_profile_and_permissions(self):
         output = StringIO()

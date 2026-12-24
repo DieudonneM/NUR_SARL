@@ -18,7 +18,7 @@
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
             <div class="login-field">
-                <label for="{{ form.username.id_for_label }}">Nom d’utilisateur</label>
+                <label for="{{ form.username.id_for_label }}">Nom d’utilisateur ou e-mail</label>
                 {{ form.username }}
             </div>
             <div class="login-field">

@@ -5,6 +5,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 from django.views.generic import TemplateView
 
+from business_diagnostic.forms import DiagnosticAuthenticationForm
 from business_diagnostic.views import (
     diagnostic_application,
     diagnostic_confirmation,
@@ -24,6 +25,7 @@ urlpatterns = [
         "connexion/",
         LoginView.as_view(
             template_name="business_diagnostic/login.html",
+            authentication_form=DiagnosticAuthenticationForm,
             redirect_authenticated_user=True,
         ),
         name="diagnostic-login",
