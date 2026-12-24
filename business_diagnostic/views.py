@@ -5,9 +5,10 @@ import json
 import logging
 import zipfile
 from datetime import datetime
+from functools import wraps
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.cache import cache
 from django.core.paginator import Paginator
@@ -27,15 +28,26 @@ from .models import (
     DiagnosticInteraction,
     DiagnosticStatusHistory,
     DiagnosticSubmission,
+    DiagnosticUser,
 )
 
 logger = logging.getLogger(__name__)
 
 def private_view(view):
-    protected_view = permission_required(
-        "business_diagnostic.view_diagnosticsubmission", raise_exception=True
-    )(view)
-    return login_required(login_url="admin:login")(protected_view)
+    @login_required(login_url="diagnostic-login")
+    @wraps(view)
+    def protected_view(request, *args, **kwargs):
+        user = request.user
+        if not user.is_superuser and (
+            not user.has_perm("business_diagnostic.view_diagnosticsubmission")
+            or not DiagnosticUser.objects.filter(
+                user=user, role=DiagnosticUser.ROLE_ADMIN
+            ).exists()
+        ):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+
+    return protected_view
 
 
 def _active_campaign(campaign_slug):
@@ -363,22 +375,85 @@ def diagnostic_dashboard(request):
         for row in _group_counts(submissions, "answers__stock_management")
     ]
     status_labels = dict(DiagnosticSubmission.STATUS_CHOICES)
+    status_counts = {
+        row["label"]: row["total"]
+        for row in _group_counts(submissions, "status")
+    }
     statuses = [
         {
-            "label": status_labels.get(row["label"], row["label"]),
-            "total": row["total"],
+            "value": value,
+            "label": label,
+            "total": status_counts.get(value, 0),
         }
-        for row in _group_counts(submissions, "status")
+        for value, label in DiagnosticSubmission.STATUS_CHOICES
     ]
+    recent_submissions = list(
+        submissions.select_related("campaign").order_by("-submitted_at")[:10]
+    )
+    follow_up_submissions = list(
+        submissions.filter(
+            status__in=(
+                "new",
+                "analyzing",
+                "to_contact",
+                "contacted",
+                "qualified",
+                "selected",
+            )
+        )
+        .select_related("campaign")
+        .order_by("submitted_at")[:8]
+    )
+    for submission in recent_submissions + follow_up_submissions:
+        submission.current_score = submission.effective_score
+        submission.priority_label = _priority_label(
+            submission.current_score, submission.campaign.scoring_rules["bands"]
+        )
+
+    next_appointments = list(
+        DiagnosticInteraction.objects.filter(
+            interaction_type="appointment",
+            scheduled_at__gte=timezone.now(),
+            submission__is_archived=False,
+        )
+        .select_related("submission", "submission__campaign")
+        .order_by("scheduled_at")[:6]
+    )
+    activity = []
+    for history in DiagnosticStatusHistory.objects.select_related(
+        "submission", "changed_by"
+    ).order_by("-changed_at")[:8]:
+        activity.append(
+            {
+                "timestamp": history.changed_at,
+                "submission": history.submission,
+                "actor": history.changed_by,
+                "label": "Candidature reçue"
+                if not history.previous_status
+                else f"{history.get_previous_status_display()} → {history.get_new_status_display()}",
+                "details": "",
+            }
+        )
+    for interaction in DiagnosticInteraction.objects.select_related(
+        "submission", "created_by"
+    ).order_by("-created_at")[:8]:
+        activity.append(
+            {
+                "timestamp": interaction.created_at,
+                "submission": interaction.submission,
+                "actor": interaction.created_by,
+                "label": interaction.get_interaction_type_display(),
+                "details": interaction.body,
+            }
+        )
+    activity.sort(key=lambda event: event["timestamp"], reverse=True)
     return render(
         request,
         "business_diagnostic/dashboard.html",
         {
             "total": submissions.count(),
             "new_count": submissions.filter(status="new").count(),
-            "qualified_count": submissions.filter(
-                Q(status="qualified") | Q(selected_at__isnull=False)
-            ).distinct().count(),
+            "qualified_count": submissions.filter(status="qualified").count(),
             "to_contact_count": submissions.filter(status="to_contact").count(),
             "appointments_count": submissions.filter(status="appointment").count(),
             "diagnosed_count": submissions.filter(status="diagnosed").count(),
@@ -391,6 +466,10 @@ def diagnostic_dashboard(request):
                 for label, total in sorted(priority_totals.items())
             ],
             "statuses": statuses,
+            "recent_submissions": recent_submissions,
+            "follow_up_submissions": follow_up_submissions,
+            "next_appointments": next_appointments,
+            "activity": activity[:10],
             "timeline": list(
                 submissions.annotate(day=TruncDate("submitted_at"))
                 .values("day")

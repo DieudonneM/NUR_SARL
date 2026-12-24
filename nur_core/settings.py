@@ -174,6 +174,8 @@ if (
     raise RuntimeError('EMAIL_HOST must be set when using the SMTP email backend')
 
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'NUR <contact@nursarl.com>')
+LOGIN_URL = "diagnostic-login"
+LOGIN_REDIRECT_URL = "diagnostic-dashboard"
 CONTACT_EMAILS = [
     email.strip()
     for email in os.getenv(

@@ -1,34 +1,179 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Business Diagnostic | NUR{% endblock %}
+{% block title %}Tableau de bord | NUR Business Diagnostic{% endblock %}
 {% block styles %}
 <link rel="stylesheet" href="{% static 'css/home.css' %}">
 <link rel="stylesheet" href="{% static 'business_diagnostic/css/diagnostic.css' %}">
 {% endblock %}
 {% block content %}
-<section class="crm-page">
+<section class="crm-page dashboard-page">
     <header class="crm-heading">
-        <div><p class="diagnostic-eyebrow">Espace interne NUR</p><h1>NUR Business Diagnostic</h1><p>Vue d'ensemble des campagnes et du pipeline commercial.</p></div>
-        <nav class="crm-actions"><a class="crm-button" href="{% url 'diagnostic-submission-list' %}">Voir les candidatures</a><a class="crm-button crm-button-light" href="{% url 'diagnostic-export' %}">Exporter Excel</a></nav>
+        <div>
+            <p class="diagnostic-eyebrow">NUR Business Diagnostic · Administrateur</p>
+            <h1>Tableau de bord</h1>
+            <p>Vue de pilotage des campagnes, candidatures et actions commerciales.</p>
+        </div>
+        <nav class="crm-actions" aria-label="Actions principales">
+            <a class="crm-button" href="{% url 'diagnostic-submission-list' %}">Toutes les candidatures</a>
+            <a class="crm-button crm-button-light" href="{% url 'diagnostic-export' %}">Exporter les données</a>
+        </nav>
     </header>
-    <div class="crm-stats">
-        <article><span>Total candidatures</span><strong>{{ total }}</strong></article>
-        <article><span>Nouvelles</span><strong>{{ new_count }}</strong></article>
-        <article><span>Qualifiées / sélectionnées</span><strong>{{ qualified_count }}</strong></article>
-        <article><span>À contacter</span><strong>{{ to_contact_count }}</strong></article>
-        <article><span>Rendez-vous programmés</span><strong>{{ appointments_count }}</strong></article>
-        <article><span>Diagnostics réalisés</span><strong>{{ diagnosed_count }}</strong></article>
-        <article><span>Propositions envoyées</span><strong>{{ proposals_count }}</strong></article>
-        <article><span>Clients convertis</span><strong>{{ converted_count }}</strong></article>
+
+    <form class="dashboard-search" action="{% url 'diagnostic-submission-list' %}" method="get" role="search">
+        <label for="dashboard-search">Rechercher une pharmacie, un responsable, un téléphone ou un identifiant</label>
+        <div>
+            <input id="dashboard-search" type="search" name="q" placeholder="Saisir une recherche">
+            <button class="crm-button" type="submit">Rechercher</button>
+        </div>
+    </form>
+
+    <section aria-labelledby="dashboard-kpis">
+        <div class="dashboard-section-heading">
+            <div><p class="diagnostic-eyebrow">Activité</p><h2 id="dashboard-kpis">Indicateurs clés</h2></div>
+            <span>{{ total }} candidature{{ total|pluralize:"s" }} au total</span>
+        </div>
+        <div class="crm-stats dashboard-stats">
+            <a class="dashboard-stat" href="{% url 'diagnostic-submission-list' %}">
+                <span>Total des candidatures</span><strong>{{ total }}</strong><small>Voir tout le portefeuille →</small>
+            </a>
+            <a class="dashboard-stat" href="{% url 'diagnostic-submission-list' %}?status=new">
+                <span>Nouvelles</span><strong>{{ new_count }}</strong><small>À analyser →</small>
+            </a>
+            <a class="dashboard-stat" href="{% url 'diagnostic-submission-list' %}?status=to_contact">
+                <span>À contacter</span><strong>{{ to_contact_count }}</strong><small>Ouvrir la liste →</small>
+            </a>
+            <a class="dashboard-stat" href="{% url 'diagnostic-submission-list' %}?status=qualified">
+                <span>Qualifiées</span><strong>{{ qualified_count }}</strong><small>Voir les fiches →</small>
+            </a>
+            <a class="dashboard-stat" href="{% url 'diagnostic-submission-list' %}?status=appointment">
+                <span>Rendez-vous programmés</span><strong>{{ appointments_count }}</strong><small>Consulter →</small>
+            </a>
+            <a class="dashboard-stat" href="{% url 'diagnostic-submission-list' %}?status=diagnosed">
+                <span>Diagnostics réalisés</span><strong>{{ diagnosed_count }}</strong><small>Consulter →</small>
+            </a>
+            <a class="dashboard-stat" href="{% url 'diagnostic-submission-list' %}?status=proposal">
+                <span>Propositions envoyées</span><strong>{{ proposals_count }}</strong><small>Suivre →</small>
+            </a>
+            <a class="dashboard-stat" href="{% url 'diagnostic-submission-list' %}?status=converted">
+                <span>Clients convertis</span><strong>{{ converted_count }}</strong><small>Voir les clients →</small>
+            </a>
+        </div>
+    </section>
+
+    <div class="dashboard-main-grid">
+        <section class="crm-panel dashboard-panel">
+            <div class="dashboard-section-heading">
+                <div><p class="diagnostic-eyebrow">À traiter en premier</p><h2>File de suivi</h2></div>
+                <a class="text-button" href="{% url 'diagnostic-submission-list' %}">Voir toutes les candidatures →</a>
+            </div>
+            <div class="table-wrap">
+                <table class="crm-table dashboard-table">
+                    <thead><tr><th>Pharmacie / responsable</th><th>Reçue le</th><th>Score</th><th>Statut</th><th></th></tr></thead>
+                    <tbody>
+                    {% for submission in follow_up_submissions %}
+                        <tr>
+                            <td><strong>{{ submission.organization_name }}</strong><br><small>{{ submission.contact_name }} · {{ submission.contact_phone }}</small></td>
+                            <td>{{ submission.submitted_at|date:"d/m/Y" }}</td>
+                            <td>{{ submission.current_score }}/100<br><small>{{ submission.priority_label }}</small></td>
+                            <td><span class="status-badge status-{{ submission.status }}">{{ submission.get_status_display }}</span></td>
+                            <td><a class="crm-record-link" href="{% url 'diagnostic-submission-detail' submission.public_id %}">Gérer →</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5">Aucune candidature n’attend de suivi.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="crm-panel dashboard-panel">
+            <div class="dashboard-section-heading">
+                <div><p class="diagnostic-eyebrow">Agenda</p><h2>Prochains rendez-vous</h2></div>
+            </div>
+            <div class="dashboard-agenda">
+                {% for interaction in next_appointments %}
+                    <a class="agenda-item" href="{% url 'diagnostic-submission-detail' interaction.submission.public_id %}">
+                        <time datetime="{{ interaction.scheduled_at|date:'c' }}">{{ interaction.scheduled_at|date:"d/m/Y · H:i" }}</time>
+                        <strong>{{ interaction.submission.organization_name }}</strong>
+                        <span>{{ interaction.submission.contact_name }} · {{ interaction.submission.contact_phone }}</span>
+                    </a>
+                {% empty %}
+                    <p class="dashboard-empty">Aucun rendez-vous futur programmé.</p>
+                {% endfor %}
+            </div>
+        </section>
     </div>
-    <div class="crm-grid">
-        <section class="crm-panel"><h2>Candidatures par ville</h2>{% for row in cities %}<p class="distribution-row"><span>{{ row.label|default:"Non renseignée"|title }}</span><strong>{{ row.total }}</strong></p>{% empty %}<p>Aucune candidature.</p>{% endfor %}</section>
-        <section class="crm-panel"><h2>Gestion des stocks</h2>{% for row in management %}<p class="distribution-row"><span>{{ row.label|default:"Non renseignée"|title }}</span><strong>{{ row.total }}</strong></p>{% empty %}<p>Aucune candidature.</p>{% endfor %}</section>
-        <section class="crm-panel"><h2>Niveau de priorité</h2>{% for row in priorities %}<p class="distribution-row"><span>{{ row.priority }}</span><strong>{{ row.total }}</strong></p>{% empty %}<p>Aucune candidature.</p>{% endfor %}</section>
-        <section class="crm-panel"><h2>Répartition par statut</h2>{% for row in statuses %}<p class="distribution-row"><span>{{ row.label|title }}</span><strong>{{ row.total }}</strong></p>{% empty %}<p>Aucune candidature.</p>{% endfor %}</section>
-        <section class="crm-panel"><h2>Sélections par campagne</h2>{% for campaign in campaigns %}<p class="distribution-row"><span>{{ campaign.name }}</span><strong>{{ campaign.selected_count }}{% if campaign.selection_limit %} / {{ campaign.selection_limit }}{% endif %}</strong></p>{% empty %}<p>Aucune campagne.</p>{% endfor %}</section>
-        <section class="crm-panel crm-panel-wide"><h2>Évolution des candidatures</h2><div class="timeline-list">{% for row in timeline %}<p><time>{{ row.day|date:"d/m/Y" }}</time><span>{{ row.total }} candidature{{ row.total|pluralize:"s" }}</span></p>{% empty %}<p>Aucune donnée pour le moment.</p>{% endfor %}</div></section>
+
+    <section class="crm-panel dashboard-panel">
+        <div class="dashboard-section-heading">
+            <div><p class="diagnostic-eyebrow">Entrées récentes</p><h2>Dernières candidatures reçues</h2></div>
+            <a class="text-button" href="{% url 'diagnostic-submission-list' %}">Ouvrir toutes les candidatures →</a>
+        </div>
+        <div class="table-wrap">
+            <table class="crm-table dashboard-table">
+                <thead><tr><th>Identifiant</th><th>Pharmacie</th><th>Responsable</th><th>Ville</th><th>Date</th><th>Score / priorité</th><th>Statut</th><th></th></tr></thead>
+                <tbody>
+                {% for submission in recent_submissions %}
+                    <tr>
+                        <td><small>{{ submission.public_id }}</small></td>
+                        <td>{{ submission.organization_name }}</td>
+                        <td>{{ submission.contact_name }}<br><small>{{ submission.contact_phone }}</small></td>
+                        <td>{{ submission.answers.city|default:"—"|title }}</td>
+                        <td>{{ submission.submitted_at|date:"d/m/Y H:i" }}</td>
+                        <td><strong>{{ submission.current_score }}/100</strong><br><small>{{ submission.priority_label }}</small></td>
+                        <td><span class="status-badge status-{{ submission.status }}">{{ submission.get_status_display }}</span></td>
+                        <td><a class="crm-record-link" href="{% url 'diagnostic-submission-detail' submission.public_id %}">Ouvrir →</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8">Aucune candidature reçue pour le moment.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="crm-grid dashboard-secondary-grid">
+        <section class="crm-panel"><h2>Pipeline commercial</h2>
+            {% for row in statuses %}
+                <a class="distribution-row dashboard-pipeline-row" href="{% url 'diagnostic-submission-list' %}?status={{ row.value|urlencode }}"><span>{{ row.label }}</span><strong>{{ row.total }}</strong></a>
+            {% empty %}<p>Aucune candidature.</p>{% endfor %}
+        </section>
+        <section class="crm-panel"><h2>Répartition par ville</h2>
+            {% for row in cities %}<p class="distribution-row"><span>{{ row.label|default:"Non renseignée"|title }}</span><strong>{{ row.total }}</strong></p>
+            {% empty %}<p>Aucune candidature.</p>{% endfor %}
+        </section>
+        <section class="crm-panel"><h2>Méthode de gestion des stocks</h2>
+            {% for row in management %}<p class="distribution-row"><span>{{ row.label|default:"Non renseignée"|title }}</span><strong>{{ row.total }}</strong></p>
+            {% empty %}<p>Aucune candidature.</p>{% endfor %}
+        </section>
+        <section class="crm-panel"><h2>Niveau de priorité</h2>
+            {% for row in priorities %}<p class="distribution-row"><span>{{ row.priority }}</span><strong>{{ row.total }}</strong></p>
+            {% empty %}<p>Aucune candidature.</p>{% endfor %}
+        </section>
+        <section class="crm-panel"><h2>Campagnes et sélection</h2>
+            {% for campaign in campaigns %}
+                <div class="distribution-row"><span>{{ campaign.name }}<small>{{ campaign.sector }}</small></span><strong>{{ campaign.selected_count }}{% if campaign.selection_limit %} / {{ campaign.selection_limit }}{% endif %}</strong></div>
+            {% empty %}<p>Aucune campagne configurée.</p>{% endfor %}
+        </section>
+        <section class="crm-panel"><h2>Activité récente</h2>
+            <div class="dashboard-activity">
+                {% for event in activity %}
+                    <article>
+                        <time>{{ event.timestamp|date:"d/m/Y H:i" }}</time>
+                        <a href="{% url 'diagnostic-submission-detail' event.submission.public_id %}">{{ event.submission.organization_name }}</a>
+                        <strong>{{ event.label }}</strong>
+                        {% if event.details %}<p>{{ event.details|truncatechars:130 }}</p>{% endif %}
+                        <small>{% if event.actor %}Par {{ event.actor.get_full_name|default:event.actor.get_username }}{% else %}Système{% endif %}</small>
+                    </article>
+                {% empty %}<p>Aucune activité enregistrée.</p>{% endfor %}
+            </div>
+        </section>
+        <section class="crm-panel crm-panel-wide"><h2>Évolution des candidatures</h2>
+            <div class="timeline-list">{% for row in timeline %}<p><time>{{ row.day|date:"d/m/Y" }}</time><span>{{ row.total }} candidature{{ row.total|pluralize:"s" }}</span></p>
+            {% empty %}<p>Aucune donnée pour le moment.</p>{% endfor %}</div>
+        </section>
     </div>
-    <p class="crm-permission-note">Les candidatures et les exports sont accessibles uniquement aux comptes disposant des permissions Business Diagnostic.</p>
+
+    <p class="crm-permission-note">Espace confidentiel réservé aux comptes NUR autorisés avec le rôle administrateur Business Diagnostic. Les changements effectués depuis les fiches sont historisés.</p>
 </section>
 {% endblock %}

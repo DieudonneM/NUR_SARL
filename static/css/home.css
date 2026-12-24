@@ -657,7 +657,7 @@ footer {
     display: grid;
     font-size: 0.76rem;
     gap: 2rem;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr auto;
     padding: 2rem var(--page-padding);
 }
 
@@ -665,8 +665,28 @@ footer p:nth-child(2) {
     text-align: center;
 }
 
-footer p:last-child {
+footer p:nth-child(3) {
     text-align: right;
+}
+
+.footer-account {
+    color: var(--white);
+    font-size: 0.78rem;
+    justify-self: end;
+}
+
+.footer-account button {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+}
+
+.footer-account:hover,
+.footer-account button:hover {
+    color: var(--orange);
 }
 
 .footer-brand {

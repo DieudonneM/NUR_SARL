@@ -1,9 +1,13 @@
 import io
 import zipfile
+from datetime import timedelta
+from io import StringIO
+from unittest.mock import patch
 from xml.etree import ElementTree
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -12,8 +16,10 @@ from .config import PHARMACY_SCORING_RULES
 from .scoring import calculate_score
 from .models import (
     DiagnosticCampaign,
+    DiagnosticInteraction,
     DiagnosticStatusHistory,
     DiagnosticSubmission,
+    DiagnosticUser,
 )
 
 
@@ -170,6 +176,10 @@ class DiagnosticBackofficeTests(TestCase):
                 codename__in=permissions,
             )
         )
+        DiagnosticUser.objects.create(
+            user=user,
+            role=DiagnosticUser.ROLE_ADMIN,
+        )
         self.client.force_login(user)
         return user
 
@@ -177,7 +187,65 @@ class DiagnosticBackofficeTests(TestCase):
         response = self.client.get(reverse("diagnostic-dashboard"))
 
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/admin/login/", response["Location"])
+        self.assertIn("/connexion/", response["Location"])
+
+    def test_user_without_diagnostic_admin_role_is_denied(self):
+        user = get_user_model().objects.create_user(
+            username="unrelated-user", password="test-password"
+        )
+        user.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="business_diagnostic",
+                codename="view_diagnosticsubmission",
+            )
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("diagnostic-dashboard"))
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_login_page_authenticates_diagnostic_admin_and_has_no_signup_link(self):
+        user = get_user_model().objects.create_user(
+            username="diagnostic-admin", password="test-password"
+        )
+        user.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="business_diagnostic",
+                codename="view_diagnosticsubmission",
+            )
+        )
+        DiagnosticUser.objects.create(user=user, role=DiagnosticUser.ROLE_ADMIN)
+
+        page = self.client.get(reverse("diagnostic-login"))
+        response = self.client.post(
+            reverse("diagnostic-login"),
+            {"username": "diagnostic-admin", "password": "test-password"},
+        )
+
+        self.assertContains(page, "Connexion")
+        self.assertNotContains(page, "Créer un compte")
+        self.assertRedirects(response, reverse("diagnostic-dashboard"))
+
+    def test_terminal_command_creates_admin_profile_and_permissions(self):
+        output = StringIO()
+        with patch(
+            "business_diagnostic.management.commands.create_diagnostic_admin.getpass.getpass",
+            side_effect=["StrongTestPassword#2026", "StrongTestPassword#2026"],
+        ):
+            call_command(
+                "create_diagnostic_admin",
+                "terminal-admin",
+                email="admin@nursarl.com",
+                stdout=output,
+            )
+
+        user = get_user_model().objects.get(username="terminal-admin")
+        self.assertTrue(user.check_password("StrongTestPassword#2026"))
+        self.assertFalse(user.is_staff)
+        self.assertEqual(user.diagnostic_profile.role, DiagnosticUser.ROLE_ADMIN)
+        self.assertTrue(user.has_perm("business_diagnostic.view_diagnosticsubmission"))
+        self.assertTrue(user.has_perm("business_diagnostic.change_diagnosticsubmission"))
 
     def test_status_change_is_attributed_and_history_is_preserved(self):
         user = self.create_authorized_user(
@@ -255,6 +323,26 @@ class DiagnosticBackofficeTests(TestCase):
         self.assertContains(listing, "Pharmacie Test")
         self.assertContains(detail, "Priorité élevée")
         self.assertContains(detail, "Kinshasa")
+        self.assertContains(dashboard, "Pharmacie Test")
+        self.assertContains(dashboard, "File de suivi")
+
+    def test_dashboard_shows_future_appointments_for_authorized_admin(self):
+        self.create_authorized_user("view_diagnosticsubmission")
+        DiagnosticInteraction.objects.create(
+            submission=self.submission,
+            interaction_type="appointment",
+            body="Visite de suivi",
+            scheduled_at=timezone.now() + timedelta(days=1),
+        )
+
+        response = self.client.get(reverse("diagnostic-dashboard"))
+
+        self.assertContains(response, "Prochains rendez-vous")
+        self.assertContains(response, "Pharmacie Test")
+        self.assertContains(response, reverse(
+            "diagnostic-submission-detail",
+            kwargs={"submission_id": self.submission.public_id},
+        ))
 
     def test_appointment_interaction_updates_pipeline_and_audits_user(self):
         user = self.create_authorized_user(

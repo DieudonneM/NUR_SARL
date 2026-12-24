@@ -6,6 +6,28 @@ from django.db import models
 from django.utils import timezone
 
 
+class DiagnosticUser(models.Model):
+    ROLE_ADMIN = "admin"
+    ROLE_CHOICES = [(ROLE_ADMIN, "Administrateur")]
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="diagnostic_profile",
+    )
+    role = models.CharField(
+        max_length=20, choices=ROLE_CHOICES, default=ROLE_ADMIN
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Utilisateur Business Diagnostic"
+        verbose_name_plural = "Utilisateurs Business Diagnostic"
+
+    def __str__(self):
+        return f"{self.user.get_username()} — {self.get_role_display()}"
+
+
 class DiagnosticCampaign(models.Model):
     slug = models.SlugField(unique=True)
     name = models.CharField(max_length=180)

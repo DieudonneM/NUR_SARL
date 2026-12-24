@@ -42,6 +42,14 @@
         </a>
         <p>Data. Logiciels. Infrastructures.</p>
         <p>© <span id="current-year"></span> NUR SARL</p>
+        {% if request.user.is_authenticated %}
+        <form class="footer-account" action="{% url 'diagnostic-logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit">Se déconnecter</button>
+        </form>
+        {% else %}
+        <a class="footer-account" href="{% url 'diagnostic-login' %}">Espace NUR</a>
+        {% endif %}
     </footer>
 
     {% block scripts %}{% endblock %}

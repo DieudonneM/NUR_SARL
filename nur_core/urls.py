@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 from django.views.generic import TemplateView
 
@@ -19,6 +20,19 @@ urlpatterns = [
     path("a-propos/", TemplateView.as_view(template_name="about.html"), name="about"),
     path("contact/", contact, name="contact"),
     path("contact/envoye/", contact, {"sent": True}, name="contact-sent"),
+    path(
+        "connexion/",
+        LoginView.as_view(
+            template_name="business_diagnostic/login.html",
+            redirect_authenticated_user=True,
+        ),
+        name="diagnostic-login",
+    ),
+    path(
+        "deconnexion/",
+        LogoutView.as_view(next_page="home"),
+        name="diagnostic-logout",
+    ),
     path(
         "business-diagnostic/<slug:campaign_slug>/",
         diagnostic_application,
