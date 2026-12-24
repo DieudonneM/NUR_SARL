@@ -99,7 +99,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='diagnosticsubmission',
-            constraint=models.UniqueConstraint(fields=('campaign', 'contact_phone'), name='unique_diagnostic_campaign_phone'),
+            constraint=models.UniqueConstraint(fields=('campaign', 'contact_phone'), name='unique_bd_diagnostic_campaign_phone'),
         ),
         migrations.AddConstraint(
             model_name='diagnosticsubmission',

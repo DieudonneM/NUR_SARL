@@ -166,7 +166,7 @@ class DiagnosticSubmission(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["campaign", "contact_phone"],
-                name="unique_diagnostic_campaign_phone",
+                name="unique_bd_diagnostic_campaign_phone",
             ),
             models.CheckConstraint(
                 condition=models.Q(score__lte=100),
