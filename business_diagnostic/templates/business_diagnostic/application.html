@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}NUR Pharmacy Check-Up | NUR SARL{% endblock %}
+{% block meta_description %}Candidatez gratuitement au diagnostic organisationnel, commercial et numérique proposé par NUR SARL aux pharmacies de RDC.{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<link rel="stylesheet" href="{% static 'business_diagnostic/css/diagnostic.css' %}">
+{% endblock %}
+{% block content %}
+<section class="diagnostic-hero">
+    <p class="diagnostic-eyebrow">{{ campaign.public_content.eyebrow }}</p>
+    <h1>{{ campaign.public_content.headline.0 }}<br><span>{{ campaign.public_content.headline.1 }}</span></h1>
+    <p class="diagnostic-lead">{{ campaign.public_content.lead }}</p>
+    <a class="diagnostic-button" href="#candidature">Déposer ma candidature <span aria-hidden="true">↓</span></a>
+    <p class="places-note">{{ campaign.public_content.places }}</p>
+</section>
+<section class="diagnostic-intro">
+    <div>
+        <p class="diagnostic-eyebrow">L'initiative</p>
+        <h2>{{ campaign.public_content.concept_heading }}</h2>
+    </div>
+    <div>
+        <p>{{ campaign.public_content.concept }}</p>
+        <p>{{ campaign.public_content.selection_notice }}</p>
+        <ul class="diagnostic-objectives">
+            {% for objective in campaign.public_content.objectives %}<li>{{ objective }}</li>{% endfor %}
+        </ul>
+    </div>
+</section>
+<section class="diagnostic-dimensions">
+    <p class="diagnostic-eyebrow">Dimensions du diagnostic</p>
+    <div class="dimension-grid">
+        {% for dimension in campaign.public_content.dimensions %}
+        <article><span>{{ forloop.counter|stringformat:"02d" }}</span><h3>{{ dimension }}</h3></article>
+        {% endfor %}
+    </div>
+</section>
+<section class="diagnostic-process">
+    <div><p class="diagnostic-eyebrow">Comment ça marche</p><h2>{{ campaign.public_content.process_heading }}</h2></div>
+    <ol>
+        {% for step in campaign.public_content.process %}
+        <li><strong>{{ step.title }}</strong><span>{{ step.description }}</span></li>
+        {% endfor %}
+    </ol>
+</section>
+<section class="diagnostic-form-section" id="candidature">
+    <div class="diagnostic-form-heading">
+        <p class="diagnostic-eyebrow">Candidature gratuite</p>
+        <h2>Parlez-nous de votre pharmacie.</h2>
+        <p>{{ campaign.questionnaire.intro }}</p>
+    </div>
+    <form method="post" class="diagnostic-form" novalidate data-wizard>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="diagnostic-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        {% endif %}
+        {{ form.company_website }}
+        <div class="wizard-progress" aria-live="polite">
+            <span data-step-label>Étape 1 sur 4</span>
+            <div class="wizard-progress-track"><span data-progress-bar></span></div>
+        </div>
+        {% for section in sections %}
+        <fieldset class="wizard-step">
+            <legend>{{ section.title }}</legend>
+            <div class="diagnostic-field-grid">
+                {% for field in section.bound_fields %}
+                <div class="diagnostic-field{% if field.errors %} has-error{% endif %}{% if field.field.widget.input_type == 'checkbox' %} checkbox-field{% endif %}">
+                    {% if field.field.widget.input_type == "checkbox" and not field.field.widget.allow_multiple_selected %}
+                    <label class="consent-control" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}</span></label>
+                    {% else %}
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            {% if forloop.counter == 4 %}
+            <p class="consent-note">Le consentement au traitement est obligatoire pour étudier votre dossier. Le consentement vidéo est facultatif : le refuser n'aura aucun effet sur votre candidature.</p>
+            {% endif %}
+        </fieldset>
+        {% endfor %}
+        <div class="wizard-actions">
+            <button type="button" class="diagnostic-button button-secondary" data-previous hidden>Étape précédente</button>
+            <button type="button" class="diagnostic-button" data-next>Continuer <span aria-hidden="true">→</span></button>
+            <button type="submit" class="diagnostic-button" data-submit hidden>Envoyer ma candidature <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="diagnostic-privacy">{{ campaign.public_content.privacy_notice }}</p>
+    </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/home.js' %}"></script>
+<script src="{% static 'business_diagnostic/js/diagnostic.js' %}"></script>
+{% endblock %}

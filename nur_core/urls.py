@@ -4,6 +4,14 @@ from django.contrib import admin
 from django.urls import path
 from django.views.generic import TemplateView
 
+from business_diagnostic.views import (
+    diagnostic_application,
+    diagnostic_confirmation,
+    diagnostic_dashboard,
+    diagnostic_export,
+    diagnostic_submission_detail,
+    diagnostic_submission_list,
+)
 from .views import contact, home
 
 urlpatterns = [
@@ -11,6 +19,32 @@ urlpatterns = [
     path("a-propos/", TemplateView.as_view(template_name="about.html"), name="about"),
     path("contact/", contact, name="contact"),
     path("contact/envoye/", contact, {"sent": True}, name="contact-sent"),
+    path(
+        "business-diagnostic/<slug:campaign_slug>/",
+        diagnostic_application,
+        name="diagnostic-application",
+    ),
+    path(
+        "business-diagnostic/confirmation/<uuid:submission_id>/",
+        diagnostic_confirmation,
+        name="diagnostic-confirmation",
+    ),
+    path("gestion/business-diagnostic/", diagnostic_dashboard, name="diagnostic-dashboard"),
+    path(
+        "gestion/business-diagnostic/candidatures/",
+        diagnostic_submission_list,
+        name="diagnostic-submission-list",
+    ),
+    path(
+        "gestion/business-diagnostic/candidature/<uuid:submission_id>/",
+        diagnostic_submission_detail,
+        name="diagnostic-submission-detail",
+    ),
+    path(
+        "gestion/business-diagnostic/export/",
+        diagnostic_export,
+        name="diagnostic-export",
+    ),
     path("admin/", admin.site.urls),
 ]
 

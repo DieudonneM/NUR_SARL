@@ -1,0 +1,762 @@
+.diagnostic-hero,
+.diagnostic-intro,
+.diagnostic-dimensions,
+.diagnostic-process,
+.diagnostic-form-section,
+.confirmation-page,
+.crm-page {
+    margin-inline: auto;
+    max-width: 90rem;
+    padding-inline: var(--page-padding, 5vw);
+}
+
+.diagnostic-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 76vh;
+    padding-block: 10rem 5rem;
+}
+
+.diagnostic-eyebrow {
+    color: #a3381c;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    margin-bottom: 1.1rem;
+    text-transform: uppercase;
+}
+
+.diagnostic-hero h1,
+.confirmation-page h1,
+.crm-heading h1 {
+    font-family: "Manrope", sans-serif;
+    font-size: clamp(2.8rem, 7vw, 6.4rem);
+    letter-spacing: -.065em;
+    line-height: .99;
+}
+
+.diagnostic-hero h1 span {
+    color: #a3381c;
+}
+
+.diagnostic-lead {
+    font-size: clamp(1.05rem, 1.7vw, 1.35rem);
+    line-height: 1.65;
+    margin-top: 1.5rem;
+    max-width: 44rem;
+}
+
+.diagnostic-button,
+.crm-button {
+    align-items: center;
+    background: var(--ink, #17201f);
+    border: 0;
+    border-radius: 999px;
+    color: white;
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-size: .95rem;
+    font-weight: 700;
+    gap: .75rem;
+    justify-content: center;
+    padding: .9rem 1.4rem;
+    transition: transform 160ms ease, background 160ms ease;
+    width: fit-content;
+}
+
+.diagnostic-button:hover,
+.crm-button:hover {
+    background: #a3381c;
+    color: white;
+    transform: translateY(-1px);
+}
+
+.diagnostic-hero .diagnostic-button {
+    margin-top: 2rem;
+}
+
+.places-note {
+    margin-top: 1.5rem;
+}
+
+.diagnostic-intro,
+.diagnostic-process {
+    border-top: 1px solid var(--line, rgba(23, 32, 31, .2));
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding-block: 5rem;
+}
+
+.diagnostic-intro h2,
+.diagnostic-process h2,
+.diagnostic-form-heading h2 {
+    font-family: "Manrope", sans-serif;
+    font-size: clamp(2rem, 4vw, 3.6rem);
+    letter-spacing: -.055em;
+    line-height: 1.07;
+}
+
+.diagnostic-intro > div:last-child {
+    display: grid;
+    gap: 1rem;
+    line-height: 1.75;
+}
+
+.diagnostic-objectives {
+    display: grid;
+    gap: .55rem;
+    padding-left: 1.2rem;
+}
+
+.diagnostic-objectives li::marker {
+    color: #a3381c;
+}
+
+.diagnostic-dimensions {
+    background: var(--ink, #17201f);
+    color: var(--white, #fffdf8);
+    max-width: none;
+    padding-block: 4.5rem;
+}
+
+.diagnostic-dimensions .diagnostic-eyebrow {
+    color: #d7a18e;
+}
+
+.dimension-grid {
+    display: grid;
+    gap: 1px;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 1.8rem;
+}
+
+.dimension-grid article {
+    border: 1px solid rgba(255, 255, 255, .18);
+    min-height: 9rem;
+    padding: 1.4rem;
+}
+
+.dimension-grid article span {
+    color: #d7a18e;
+    font-size: .8rem;
+}
+
+.dimension-grid h3 {
+    font-family: "Manrope", sans-serif;
+    font-size: 1.3rem;
+    margin-top: 1.8rem;
+}
+
+.diagnostic-process ol {
+    counter-reset: process;
+    display: grid;
+    gap: 1.3rem;
+    list-style: none;
+}
+
+.diagnostic-process li {
+    border-bottom: 1px solid var(--line, rgba(23, 32, 31, .2));
+    display: grid;
+    gap: .35rem;
+    padding-bottom: 1.2rem;
+}
+
+.diagnostic-process li strong {
+    font-size: 1.15rem;
+}
+
+.diagnostic-process li span {
+    line-height: 1.6;
+}
+
+.diagnostic-form-section {
+    background: #fffdf8;
+    border-radius: 1.2rem;
+    margin-bottom: 6rem;
+    padding-block: clamp(2rem, 5vw, 4.5rem);
+}
+
+.diagnostic-form-heading {
+    margin: 0 auto 2.5rem;
+    max-width: 48rem;
+}
+
+.diagnostic-form-heading > p:last-child {
+    line-height: 1.6;
+    margin-top: 1rem;
+}
+
+.diagnostic-form {
+    margin: 0 auto;
+    max-width: 48rem;
+}
+
+.wizard-progress {
+    color: #5b625e;
+    display: grid;
+    font-size: .85rem;
+    gap: .65rem;
+    margin-bottom: 2rem;
+}
+
+.wizard-progress-track {
+    background: #e8e4dc;
+    border-radius: 99px;
+    height: .35rem;
+    overflow: hidden;
+}
+
+.wizard-progress-track span {
+    background: #a3381c;
+    display: block;
+    height: 100%;
+    transition: width 180ms ease;
+}
+
+.wizard-step {
+    border: 0;
+    min-width: 0;
+}
+
+.wizard-step legend {
+    font-family: "Manrope", sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-bottom: 1.35rem;
+}
+
+.diagnostic-field-grid,
+.crm-form {
+    display: grid;
+    gap: 1.2rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.diagnostic-field {
+    display: grid;
+    gap: .45rem;
+}
+
+.diagnostic-field:has(textarea),
+.diagnostic-field:has(ul),
+.diagnostic-field:has(.diagnostic-choice),
+.diagnostic-field.checkbox-field {
+    grid-column: 1 / -1;
+}
+
+.diagnostic-field label,
+.crm-form label,
+.crm-inline-form label,
+.filter-form label {
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.diagnostic-control,
+.crm-form input,
+.crm-form select,
+.crm-form textarea,
+.crm-inline-form select,
+.filter-form input,
+.filter-form select {
+    background: white;
+    border: 1px solid #c9c8c0;
+    border-radius: .55rem;
+    color: #17201f;
+    font: inherit;
+    min-height: 2.8rem;
+    padding: .7rem .8rem;
+    width: 100%;
+}
+
+.diagnostic-control:focus,
+.crm-form input:focus,
+.crm-form select:focus,
+.crm-form textarea:focus,
+.filter-form input:focus,
+.filter-form select:focus {
+    border-color: #a3381c;
+    outline: 2px solid rgba(163, 56, 28, .18);
+}
+
+.diagnostic-field textarea,
+.crm-form textarea {
+    min-height: 7rem;
+    resize: vertical;
+}
+
+.diagnostic-field ul {
+    display: grid;
+    gap: .6rem;
+    list-style: none;
+}
+
+.diagnostic-field li label,
+.checkbox-field > label,
+.consent-control {
+    align-items: flex-start;
+    display: flex;
+    font-weight: 500;
+    gap: .65rem;
+    line-height: 1.5;
+}
+
+.consent-control input {
+    accent-color: #a3381c;
+    flex: 0 0 auto;
+    margin-top: .2rem;
+}
+
+.diagnostic-choice {
+    accent-color: #a3381c;
+    flex: 0 0 auto;
+    margin-top: .2rem;
+}
+
+.field-error {
+    color: #a22020;
+    font-size: .83rem;
+}
+
+.has-error .diagnostic-control {
+    border-color: #a22020;
+}
+
+.consent-note,
+.diagnostic-privacy,
+.score-disclaimer,
+.crm-permission-note {
+    color: #5b625e;
+    font-size: .88rem;
+    line-height: 1.6;
+    margin-top: 1.3rem;
+}
+
+.wizard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .8rem;
+    justify-content: space-between;
+    margin-top: 2rem;
+}
+
+.wizard-actions [hidden],
+.wizard-step[hidden] {
+    display: none;
+}
+
+.button-secondary,
+.crm-button-light {
+    background: transparent;
+    border: 1px solid #17201f;
+    color: #17201f;
+}
+
+.diagnostic-errors {
+    background: #fff0ef;
+    border: 1px solid #a22020;
+    border-radius: .6rem;
+    color: #8c1d1d;
+    margin-bottom: 1rem;
+    padding: 1rem;
+}
+
+.confirmation-page {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    justify-content: center;
+    min-height: 76vh;
+    padding-block: 9rem 5rem;
+}
+
+.confirmation-check {
+    align-items: center;
+    background: #d9e8dc;
+    border-radius: 50%;
+    color: #1d6539;
+    display: flex;
+    font-size: 1.7rem;
+    height: 3.6rem;
+    justify-content: center;
+    width: 3.6rem;
+}
+
+.confirmation-page h1 {
+    font-size: clamp(2.7rem, 6vw, 5rem);
+}
+
+.confirmation-page > p:not(.diagnostic-eyebrow),
+.confirmation-page > strong {
+    font-size: 1.08rem;
+    line-height: 1.7;
+    max-width: 47rem;
+}
+
+.crm-page {
+    padding-block: 9rem 5rem;
+}
+
+.crm-heading {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+}
+
+.crm-heading h1 {
+    font-size: clamp(2.2rem, 5vw, 4.5rem);
+}
+
+.crm-heading > div > p:last-child {
+    margin-top: .7rem;
+}
+
+.crm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+
+.crm-button {
+    font-size: .82rem;
+    min-height: 2.7rem;
+}
+
+.crm-stats {
+    display: grid;
+    gap: .8rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-block: 2rem;
+}
+
+.crm-stats article,
+.crm-panel {
+    background: #fffdf8;
+    border: 1px solid rgba(23, 32, 31, .12);
+    border-radius: .8rem;
+    padding: 1.25rem;
+}
+
+.crm-stats article {
+    display: grid;
+    gap: .65rem;
+}
+
+.crm-stats article span {
+    color: #5b625e;
+    font-size: .82rem;
+}
+
+.crm-stats article strong {
+    font-family: "Manrope", sans-serif;
+    font-size: 2rem;
+}
+
+.crm-grid,
+.detail-top-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block: 1rem;
+}
+
+.crm-panel h2 {
+    font-family: "Manrope", sans-serif;
+    font-size: 1.15rem;
+    margin-bottom: 1rem;
+}
+
+.crm-panel h3 {
+    font-size: 1rem;
+    margin-block: 1.5rem .7rem;
+}
+
+.crm-panel-wide {
+    grid-column: 1 / -1;
+}
+
+.distribution-row,
+.score-row {
+    align-items: center;
+    border-bottom: 1px solid rgba(23, 32, 31, .1);
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    padding: .6rem 0;
+}
+
+.distribution-row:last-child,
+.score-row:last-child {
+    border-bottom: 0;
+}
+
+.timeline-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+}
+
+.timeline-list p {
+    background: #f0e7d6;
+    border-radius: .5rem;
+    display: grid;
+    gap: .2rem;
+    padding: .8rem;
+}
+
+.timeline-list time,
+.history-entry time {
+    color: #626963;
+    font-size: .8rem;
+}
+
+.filter-form {
+    align-items: end;
+    background: #fffdf8;
+    border-radius: .8rem;
+    display: grid;
+    gap: .8rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 1rem;
+    padding: 1rem;
+}
+
+.filter-form label,
+.crm-form label {
+    display: grid;
+    gap: .4rem;
+}
+
+.filter-form input,
+.filter-form select,
+.crm-form input,
+.crm-form select,
+.crm-form textarea,
+.crm-inline-form select {
+    font-size: .85rem;
+}
+
+.table-wrap {
+    background: #fffdf8;
+    border-radius: .8rem;
+    overflow-x: auto;
+}
+
+.crm-table {
+    border-collapse: collapse;
+    min-width: 65rem;
+    text-align: left;
+    width: 100%;
+}
+
+.crm-table th,
+.crm-table td {
+    border-bottom: 1px solid rgba(23, 32, 31, .1);
+    padding: .85rem .75rem;
+    white-space: nowrap;
+}
+
+.crm-table th {
+    font-size: .78rem;
+}
+
+.crm-table td {
+    font-size: .84rem;
+}
+
+.crm-table th a:hover,
+.crm-record-link {
+    color: #a3381c;
+}
+
+.status-badge {
+    background: #e7e9e5;
+    border-radius: 99px;
+    display: inline-flex;
+    font-size: .75rem;
+    font-weight: 700;
+    padding: .35rem .65rem;
+}
+
+.status-new,
+.status-to_contact {
+    background: #fff0cd;
+}
+
+.status-qualified,
+.status-selected,
+.status-converted {
+    background: #dcefe1;
+}
+
+.status-rejected,
+.status-archived {
+    background: #f5dddd;
+}
+
+.pagination {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 1.4rem;
+}
+
+.pagination a,
+.text-button {
+    color: #a3381c;
+    font-weight: 700;
+}
+
+.detail-score {
+    background: #17201f;
+    border-radius: .8rem;
+    color: white;
+    display: grid;
+    gap: .2rem;
+    min-width: 10rem;
+    padding: 1rem 1.3rem;
+}
+
+.detail-score span,
+.detail-score small {
+    color: #d0d5d0;
+    font-size: .8rem;
+}
+
+.detail-score strong {
+    font-family: "Manrope", sans-serif;
+    font-size: 2rem;
+}
+
+.detail-dl {
+    display: grid;
+    gap: .55rem 1rem;
+    grid-template-columns: minmax(8rem, .7fr) 1.3fr;
+}
+
+.detail-dl dt,
+.answer-list dt {
+    color: #656b66;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.detail-dl dd,
+.answer-list dd {
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+
+.crm-inline-form,
+.crm-form {
+    margin-top: 1rem;
+}
+
+.crm-inline-form {
+    display: grid;
+    gap: .6rem;
+}
+
+.archive-form {
+    border-top: 1px solid rgba(23, 32, 31, .12);
+    padding-top: .7rem;
+}
+
+.text-button {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+}
+
+.answer-panel {
+    margin-block: 1rem;
+}
+
+.answer-list {
+    display: grid;
+    gap: .7rem 1rem;
+    grid-template-columns: minmax(11rem, .8fr) 1.2fr;
+}
+
+.history-entry {
+    border-left: 2px solid #a3381c;
+    display: grid;
+    gap: .35rem;
+    margin-block: 1rem;
+    padding-left: .85rem;
+}
+
+.history-entry p {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.crm-messages {
+    background: #e0efe2;
+    border-radius: .6rem;
+    margin-bottom: 1rem;
+    padding: .9rem 1rem;
+}
+
+.crm-messages .message-error {
+    color: #8c1d1d;
+}
+
+@media (max-width: 800px) {
+    .diagnostic-intro,
+    .diagnostic-process,
+    .crm-grid,
+    .detail-top-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .crm-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    .diagnostic-hero {
+        min-height: 70vh;
+        padding-top: 8rem;
+    }
+
+    .dimension-grid,
+    .diagnostic-field-grid,
+    .crm-form,
+    .filter-form,
+    .answer-list {
+        grid-template-columns: 1fr;
+    }
+
+    .dimension-grid article {
+        min-height: 7.5rem;
+    }
+
+    .crm-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .detail-dl {
+        grid-template-columns: 1fr;
+        gap: .2rem;
+    }
+
+    .detail-dl dd {
+        margin-bottom: .65rem;
+    }
+}

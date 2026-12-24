@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Business Diagnostic | NUR{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<link rel="stylesheet" href="{% static 'business_diagnostic/css/diagnostic.css' %}">
+{% endblock %}
+{% block content %}
+<section class="crm-page">
+    <header class="crm-heading">
+        <div><p class="diagnostic-eyebrow">Espace interne NUR</p><h1>NUR Business Diagnostic</h1><p>Vue d'ensemble des campagnes et du pipeline commercial.</p></div>
+        <nav class="crm-actions"><a class="crm-button" href="{% url 'diagnostic-submission-list' %}">Voir les candidatures</a><a class="crm-button crm-button-light" href="{% url 'diagnostic-export' %}">Exporter Excel</a></nav>
+    </header>
+    <div class="crm-stats">
+        <article><span>Total candidatures</span><strong>{{ total }}</strong></article>
+        <article><span>Nouvelles</span><strong>{{ new_count }}</strong></article>
+        <article><span>Qualifiées / sélectionnées</span><strong>{{ qualified_count }}</strong></article>
+        <article><span>À contacter</span><strong>{{ to_contact_count }}</strong></article>
+        <article><span>Rendez-vous programmés</span><strong>{{ appointments_count }}</strong></article>
+        <article><span>Diagnostics réalisés</span><strong>{{ diagnosed_count }}</strong></article>
+        <article><span>Propositions envoyées</span><strong>{{ proposals_count }}</strong></article>
+        <article><span>Clients convertis</span><strong>{{ converted_count }}</strong></article>
+    </div>
+    <div class="crm-grid">
+        <section class="crm-panel"><h2>Candidatures par ville</h2>{% for row in cities %}<p class="distribution-row"><span>{{ row.label|default:"Non renseignée"|title }}</span><strong>{{ row.total }}</strong></p>{% empty %}<p>Aucune candidature.</p>{% endfor %}</section>
+        <section class="crm-panel"><h2>Gestion des stocks</h2>{% for row in management %}<p class="distribution-row"><span>{{ row.label|default:"Non renseignée"|title }}</span><strong>{{ row.total }}</strong></p>{% empty %}<p>Aucune candidature.</p>{% endfor %}</section>
+        <section class="crm-panel"><h2>Niveau de priorité</h2>{% for row in priorities %}<p class="distribution-row"><span>{{ row.priority }}</span><strong>{{ row.total }}</strong></p>{% empty %}<p>Aucune candidature.</p>{% endfor %}</section>
+        <section class="crm-panel"><h2>Répartition par statut</h2>{% for row in statuses %}<p class="distribution-row"><span>{{ row.label|title }}</span><strong>{{ row.total }}</strong></p>{% empty %}<p>Aucune candidature.</p>{% endfor %}</section>
+        <section class="crm-panel"><h2>Sélections par campagne</h2>{% for campaign in campaigns %}<p class="distribution-row"><span>{{ campaign.name }}</span><strong>{{ campaign.selected_count }}{% if campaign.selection_limit %} / {{ campaign.selection_limit }}{% endif %}</strong></p>{% empty %}<p>Aucune campagne.</p>{% endfor %}</section>
+        <section class="crm-panel crm-panel-wide"><h2>Évolution des candidatures</h2><div class="timeline-list">{% for row in timeline %}<p><time>{{ row.day|date:"d/m/Y" }}</time><span>{{ row.total }} candidature{{ row.total|pluralize:"s" }}</span></p>{% empty %}<p>Aucune donnée pour le moment.</p>{% endfor %}</div></section>
+    </div>
+    <p class="crm-permission-note">Les candidatures et les exports sont accessibles uniquement aux comptes disposant des permissions Business Diagnostic.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,329 @@
+import io
+import zipfile
+from xml.etree import ElementTree
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from .config import PHARMACY_SCORING_RULES
+from .scoring import calculate_score
+from .models import (
+    DiagnosticCampaign,
+    DiagnosticStatusHistory,
+    DiagnosticSubmission,
+)
+
+
+class DiagnosticScoringTests(TestCase):
+    def test_scoring_keeps_operational_difficulty_separate_from_commercial_potential(self):
+        answers = {
+            "top_problems": ["stock_control", "stockouts", "cash_control"],
+            "interested_software": "no",
+            "demo_acceptance": "no",
+            "preferred_payment": "unsure",
+            "sales_history": "no",
+            "budget": "",
+        }
+
+        score, priority, details = calculate_score(
+            answers, PHARMACY_SCORING_RULES
+        )
+
+        self.assertEqual(details["operational_difficulty"]["score"], 30)
+        self.assertEqual(details["commercial_potential"]["score"], 5)
+        self.assertEqual(score, 30)
+        self.assertEqual(priority, "À approfondir")
+
+
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
+class DiagnosticApplicationTests(TestCase):
+    def setUp(self):
+        self.campaign = DiagnosticCampaign.objects.get(slug="pharmacy-checkup")
+        self.url = reverse(
+            "diagnostic-application", kwargs={"campaign_slug": self.campaign.slug}
+        )
+
+    def application_data(self, phone="243999123456"):
+        return {
+            "pharmacy_name": "Pharmacie du Centre",
+            "manager_name": "Aline Kasongo",
+            "manager_role": "Gérante",
+            "whatsapp": phone,
+            "email": "",
+            "city": "kinshasa",
+            "neighborhood": "Gombe",
+            "address": "Avenue de la Paix 12",
+            "pharmacy_type": "independent",
+            "years_active": "6",
+            "stock_management": "notebook",
+            "sales_record": "manual",
+            "cash_tracking": "notebook",
+            "expiry_tracking": "none",
+            "margin_knowledge": "yes",
+            "daily_sales": "yes",
+            "sales_history": "yes",
+            "employee_count": "3-5",
+            "top_problems": ["stock_control", "stockouts", "cash_control"],
+            "main_concern": "Manque de visibilité sur les stocks",
+            "desired_change": "Mieux suivre les ventes et les stocks",
+            "has_computer": "yes",
+            "has_internet": "yes",
+            "interested_software": "yes",
+            "preferred_payment": "monthly",
+            "consultant_available": "yes",
+            "demo_acceptance": "yes",
+            "budget": "",
+            "data_consent": "on",
+            "company_website": "",
+        }
+
+    def test_valid_submission_is_stored_scored_and_confirmed(self):
+        response = self.client.post(self.url, self.application_data())
+
+        self.assertEqual(response.status_code, 302)
+        submission = DiagnosticSubmission.objects.get()
+        self.assertEqual(submission.status, "new")
+        self.assertEqual(submission.source, self.campaign.source)
+        self.assertEqual(submission.score, 100)
+        self.assertEqual(submission.answers["video_consent"], False)
+        self.assertTrue(
+            DiagnosticStatusHistory.objects.filter(
+                submission=submission, previous_status="", new_status="new"
+            ).exists()
+        )
+        confirmation = self.client.get(
+            reverse(
+                "diagnostic-confirmation",
+                kwargs={"submission_id": submission.public_id},
+            )
+        )
+        self.assertContains(confirmation, "Candidature reçue !")
+        self.assertNotContains(confirmation, submission.contact_phone)
+
+    def test_duplicate_phone_is_rejected_without_overwriting_first_application(self):
+        self.client.post(self.url, self.application_data())
+        response = self.client.post(
+            self.url, self.application_data(phone="+243 999 123 456")
+        )
+
+        self.assertEqual(DiagnosticSubmission.objects.count(), 1)
+        self.assertContains(response, "Une candidature a déjà été enregistrée")
+
+    def test_honeypot_submission_is_not_saved(self):
+        data = self.application_data()
+        data["company_website"] = "spam.example"
+
+        response = self.client.post(self.url, data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(DiagnosticSubmission.objects.count(), 0)
+
+    def test_exactly_three_problems_are_required(self):
+        data = self.application_data()
+        data["top_problems"] = ["stock_control", "stockouts"]
+
+        response = self.client.post(self.url, data)
+
+        self.assertEqual(DiagnosticSubmission.objects.count(), 0)
+        self.assertContains(response, "Sélectionnez exactement 3 réponses")
+
+
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
+class DiagnosticBackofficeTests(TestCase):
+    def setUp(self):
+        self.campaign = DiagnosticCampaign.objects.get(slug="pharmacy-checkup")
+        self.submission = DiagnosticSubmission.objects.create(
+            campaign=self.campaign,
+            organization_name="Pharmacie Test",
+            contact_name='=HYPERLINK("https://example.invalid")',
+            contact_phone="243999123456",
+            answers={"city": "kinshasa", "stock_management": "excel"},
+            source=self.campaign.source,
+            score=70,
+            score_details={},
+        )
+
+    def create_authorized_user(self, *permissions):
+        user = get_user_model().objects.create_user(
+            username="nur-staff", password="test-password"
+        )
+        user.user_permissions.add(
+            *Permission.objects.filter(
+                content_type__app_label="business_diagnostic",
+                codename__in=permissions,
+            )
+        )
+        self.client.force_login(user)
+        return user
+
+    def test_private_backoffice_requires_permission(self):
+        response = self.client.get(reverse("diagnostic-dashboard"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login/", response["Location"])
+
+    def test_status_change_is_attributed_and_history_is_preserved(self):
+        user = self.create_authorized_user(
+            "view_diagnosticsubmission", "change_diagnosticsubmission"
+        )
+        response = self.client.post(
+            reverse(
+                "diagnostic-submission-detail",
+                kwargs={"submission_id": self.submission.public_id},
+            ),
+            {"action": "status", "status": "selected"},
+        )
+
+        self.submission.refresh_from_db()
+        history = DiagnosticStatusHistory.objects.get(
+            submission=self.submission, new_status="selected"
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.submission.status, "selected")
+        self.assertIsNotNone(self.submission.selected_at)
+        self.assertEqual(history.changed_by, user)
+
+    def test_campaign_selection_limit_prevents_a_sixth_selection(self):
+        user = self.create_authorized_user(
+            "view_diagnosticsubmission", "change_diagnosticsubmission"
+        )
+        for index in range(5):
+            DiagnosticSubmission.objects.create(
+                campaign=self.campaign,
+                organization_name=f"Pharmacie déjà retenue {index}",
+                contact_name="Responsable",
+                contact_phone=f"2439991234{index:02}",
+                answers={},
+                source=self.campaign.source,
+                score=80,
+                score_details={},
+                status="selected",
+                selected_at=timezone.now(),
+            )
+
+        response = self.client.post(
+            reverse(
+                "diagnostic-submission-detail",
+                kwargs={"submission_id": self.submission.public_id},
+            ),
+            {"action": "status", "status": "selected"},
+        )
+
+        self.submission.refresh_from_db()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.submission.status, "new")
+        self.assertIsNone(self.submission.selected_at)
+        self.assertFalse(
+            DiagnosticStatusHistory.objects.filter(
+                submission=self.submission, new_status="selected"
+            ).exists()
+        )
+
+    def test_dashboard_and_filtered_list_render_for_authorized_user(self):
+        self.create_authorized_user("view_diagnosticsubmission")
+
+        dashboard = self.client.get(reverse("diagnostic-dashboard"))
+        listing = self.client.get(
+            reverse("diagnostic-submission-list"), {"city": "kinshasa"}
+        )
+        detail = self.client.get(
+            reverse(
+                "diagnostic-submission-detail",
+                kwargs={"submission_id": self.submission.public_id},
+            )
+        )
+
+        self.assertContains(dashboard, "NUR Business Diagnostic")
+        self.assertContains(dashboard, "0 / 5")
+        self.assertContains(listing, "Pharmacie Test")
+        self.assertContains(detail, "Priorité élevée")
+        self.assertContains(detail, "Kinshasa")
+
+    def test_appointment_interaction_updates_pipeline_and_audits_user(self):
+        user = self.create_authorized_user(
+            "view_diagnosticsubmission", "change_diagnosticsubmission"
+        )
+        response = self.client.post(
+            reverse(
+                "diagnostic-submission-detail",
+                kwargs={"submission_id": self.submission.public_id},
+            ),
+            {
+                "action": "interaction",
+                "interaction_type": "appointment",
+                "scheduled_at": "2027-01-15T10:30",
+                "body": "Visite de diagnostic confirmée.",
+            },
+        )
+
+        self.submission.refresh_from_db()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.submission.status, "appointment")
+        self.assertEqual(
+            self.submission.interactions.get().created_by,
+            user,
+        )
+        self.assertEqual(
+            self.submission.status_history.get(new_status="appointment").changed_by,
+            user,
+        )
+
+    def test_evaluation_change_is_recorded_as_an_internal_interaction(self):
+        user = self.create_authorized_user(
+            "view_diagnosticsubmission", "change_diagnosticsubmission"
+        )
+        response = self.client.post(
+            reverse(
+                "diagnostic-submission-detail",
+                kwargs={"submission_id": self.submission.public_id},
+            ),
+            {
+                "action": "evaluation",
+                "evaluated_score": "76",
+                "evaluation_comment": "Informations commerciales vérifiées.",
+            },
+        )
+
+        self.submission.refresh_from_db()
+        audit_entry = self.submission.interactions.get()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.submission.effective_score, 76)
+        self.assertEqual(audit_entry.created_by, user)
+        self.assertIn("70/100 (score calculé) → 76/100", audit_entry.body)
+
+    def test_export_is_permission_protected_and_includes_filtered_submission(self):
+        self.create_authorized_user("view_diagnosticsubmission")
+        response = self.client.get(
+            reverse("diagnostic-export"), {"city": "kinshasa"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            response["Content-Type"],
+        )
+        with zipfile.ZipFile(io.BytesIO(response.content)) as workbook:
+            for path in workbook.namelist():
+                if path.endswith(".xml") or path.endswith(".rels"):
+                    ElementTree.fromstring(workbook.read(path))
+            worksheet = workbook.read("xl/worksheets/sheet1.xml").decode("utf-8")
+        self.assertIn("Pharmacie Test", worksheet)
+        self.assertIn("inlineStr", worksheet)
+        self.assertNotIn("<f>", worksheet)

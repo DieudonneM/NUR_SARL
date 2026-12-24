@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ submission.organization_name }} | Business Diagnostic{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<link rel="stylesheet" href="{% static 'business_diagnostic/css/diagnostic.css' %}">
+{% endblock %}
+{% block content %}
+<section class="crm-page">
+    <p class="diagnostic-eyebrow"><a href="{% url 'diagnostic-submission-list' %}">← Candidatures</a> · {{ submission.campaign.name }}</p>
+    <header class="crm-heading">
+        <div><h1>{{ submission.organization_name }}</h1><p>{{ submission.contact_name }} · {{ submission.answers.manager_role }} · {{ submission.answers.city|default:""|title }}</p></div>
+        <div class="detail-score"><span>{{ priority_label }}</span><strong>{{ submission.effective_score }}/100</strong><small>Score initial : {{ submission.score }}/100</small></div>
+    </header>
+    {% if messages %}<div class="crm-messages">{% for message in messages %}<p class="message-{{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    <div class="detail-top-grid">
+        <section class="crm-panel"><h2>Coordonnées et candidature</h2>
+            <dl class="detail-dl">
+                <dt>Identifiant</dt><dd>{{ submission.public_id }}</dd>
+                <dt>Responsable</dt><dd>{{ submission.contact_name }} — {{ submission.answers.manager_role }}</dd>
+                <dt>WhatsApp</dt><dd><a href="https://wa.me/{{ submission.contact_phone }}" rel="noopener">{{ submission.contact_phone }}</a></dd>
+                <dt>E-mail</dt><dd>{{ submission.contact_email|default:"Non renseigné" }}</dd>
+                <dt>Adresse</dt><dd>{{ submission.answers.address }}, {{ submission.answers.neighborhood }}, {{ submission.answers.city|title }}</dd>
+                <dt>Campagne / source</dt><dd>{{ submission.campaign.name }} · {{ submission.source }}</dd>
+                <dt>Soumise le</dt><dd>{{ submission.submitted_at|date:"d/m/Y à H:i" }}</dd>
+                <dt>Consentement traitement</dt><dd>{{ submission.answers.data_consent|yesno:"Oui,Non" }}</dd>
+                <dt>Consentement vidéo</dt><dd>{{ submission.answers.video_consent|yesno:"Oui,Non" }}</dd>
+            </dl>
+        </section>
+        <section class="crm-panel"><h2>Pipeline</h2>
+            <p><span class="status-badge status-{{ submission.status }}">{{ submission.get_status_display }}</span></p>
+            <form method="post" class="crm-inline-form">{% csrf_token %}<input type="hidden" name="action" value="status"><label for="status">Modifier le statut</label><select id="status" name="status">{% for value, label in statuses %}<option value="{{ value }}"{% if submission.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="crm-button" type="submit">Enregistrer</button></form>
+            <form method="post" class="crm-inline-form archive-form">{% csrf_token %}<input type="hidden" name="action" value="archive"><button class="text-button" type="submit">Archiver la candidature</button></form>
+            <h3>Détail des scores</h3>
+            {% for key, dimension in submission.score_details.items %}
+            <p class="score-row"><span>{{ dimension.label }}</span><strong>{{ dimension.score }} / {{ dimension.maximum }}</strong></p>
+            {% endfor %}
+            <p class="score-disclaimer">Le score est une aide à la décision uniquement. Il ne rejette automatiquement aucune candidature et les difficultés opérationnelles ne sont pas assimilées à un potentiel commercial.</p>
+        </section>
+    </div>
+    <section class="crm-panel answer-panel"><h2>Réponses au questionnaire</h2><dl class="answer-list">{% for row in answer_rows %}<dt>{{ row.label }}</dt><dd>{{ row.value|default:"—" }}</dd>{% endfor %}</dl></section>
+    <div class="detail-top-grid">
+        <section class="crm-panel"><h2>Modifier l'évaluation</h2><form method="post" class="crm-form">{% csrf_token %}<input type="hidden" name="action" value="evaluation"><label>Score réévalué (0 à 100)<input type="number" name="evaluated_score" min="0" max="100" value="{{ submission.evaluated_score|default:'' }}"></label><label>Justification interne<textarea name="evaluation_comment" rows="4">{{ submission.evaluation_comment }}</textarea></label><button class="crm-button" type="submit">Enregistrer l'évaluation</button></form></section>
+        <section class="crm-panel"><h2>Ajouter une interaction</h2><form method="post" class="crm-form">{% csrf_token %}<input type="hidden" name="action" value="interaction"><label>Type<select name="interaction_type">{% for value, label in interaction_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label><label>Date / heure du rendez-vous (facultatif)<input type="datetime-local" name="scheduled_at"></label><label>Compte rendu / note<textarea name="body" rows="4" required></textarea></label><button class="crm-button" type="submit">Enregistrer</button></form></section>
+    </div>
+    <div class="detail-top-grid">
+        <section class="crm-panel"><h2>Historique des interactions</h2>{% for interaction in submission.interactions.all %}<article class="history-entry"><strong>{{ interaction.get_interaction_type_display }}</strong><time>{{ interaction.created_at|date:"d/m/Y H:i" }}{% if interaction.scheduled_at %} · prévu le {{ interaction.scheduled_at|date:"d/m/Y H:i" }}{% endif %}</time><p>{{ interaction.body|linebreaksbr }}</p><small>{{ interaction.created_by.get_full_name|default:interaction.created_by.username|default:"Compte désactivé" }}</small></article>{% empty %}<p>Aucune interaction enregistrée.</p>{% endfor %}</section>
+        <section class="crm-panel"><h2>Historique des statuts</h2>{% for history in submission.status_history.all %}<article class="history-entry"><strong>{% if history.previous_status %}{{ history.get_previous_status_display }} → {% endif %}{{ history.get_new_status_display }}</strong><time>{{ history.changed_at|date:"d/m/Y H:i" }}</time><small>{{ history.changed_by.get_full_name|default:history.changed_by.username|default:"Soumission initiale" }}</small></article>{% empty %}<p>Aucun changement de statut.</p>{% endfor %}</section>
+    </div>
+</section>
+{% endblock %}

@@ -1,7 +1,5 @@
 from django.core.exceptions import ValidationError
 from django.db import models
-
-
 class PortfolioItem(models.Model):
     MAX_IMAGES = 3
 

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Candidature reçue | NUR SARL{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<link rel="stylesheet" href="{% static 'business_diagnostic/css/diagnostic.css' %}">
+{% endblock %}
+{% block content %}
+<section class="confirmation-page">
+    <span class="confirmation-check" aria-hidden="true">✓</span>
+    <p class="diagnostic-eyebrow">Référence {{ submission.public_id }}</p>
+    <h1>Candidature reçue !</h1>
+    <p>Merci d'avoir fait confiance à NUR SARL.</p>
+    <p>Votre candidature à {{ campaign.name }} a bien été enregistrée.</p>
+    <p>Notre équipe procédera à son analyse et vous contactera sur WhatsApp si votre pharmacie est retenue pour la prochaine étape.</p>
+    <strong>NUR SARL – Des données aux décisions, des décisions aux résultats.</strong>
+</section>
+{% endblock %}
