@@ -353,6 +353,30 @@ class DiagnosticBackofficeTests(TestCase):
         self.assertContains(dashboard, "Pharmacie Test")
         self.assertContains(dashboard, "File de suivi")
 
+    def test_detail_renders_when_audit_users_are_missing(self):
+        self.create_authorized_user("view_diagnosticsubmission")
+        DiagnosticInteraction.objects.create(
+            submission=self.submission,
+            interaction_type="note",
+            body="Note sans auteur associé",
+        )
+        DiagnosticStatusHistory.objects.create(
+            submission=self.submission,
+            previous_status="",
+            new_status="new",
+        )
+
+        response = self.client.get(
+            reverse(
+                "diagnostic-submission-detail",
+                kwargs={"submission_id": self.submission.public_id},
+            )
+        )
+
+        self.assertContains(response, "Note sans auteur associé")
+        self.assertContains(response, "Compte désactivé")
+        self.assertContains(response, "Soumission initiale")
+
     def test_dashboard_shows_future_appointments_for_authorized_admin(self):
         self.create_authorized_user("view_diagnosticsubmission")
         DiagnosticInteraction.objects.create(
