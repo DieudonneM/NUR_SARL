@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Parcours du formulaire | NUR Business Diagnostic{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<link rel="stylesheet" href="{% static 'business_diagnostic/css/diagnostic.css' %}">
+{% endblock %}
+{% block content %}
+<section class="crm-page analytics-page">
+    <header class="crm-heading">
+        <div>
+            <p class="diagnostic-eyebrow">NUR Business Diagnostic · Mesure anonyme</p>
+            <h1>Parcours du formulaire</h1>
+            <p>Repérez les étapes consultées, les abandons, les clics et les champs qui posent problème.</p>
+        </div>
+        <nav class="crm-actions" aria-label="Actions principales">
+            <a class="crm-button crm-button-light" href="{% url 'diagnostic-dashboard' %}">Retour au tableau de bord</a>
+        </nav>
+    </header>
+
+    <form class="filter-form analytics-filters" method="get">
+        <label for="analytics-campaign">Campagne
+            <select id="analytics-campaign" name="campaign">
+                <option value="all"{% if selected_campaign_slug == "all" %} selected{% endif %}>Toutes les campagnes</option>
+                {% for campaign in campaigns %}
+                <option value="{{ campaign.slug }}"{% if selected_campaign_slug == campaign.slug %} selected{% endif %}>{{ campaign.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label for="analytics-period">Période
+            <select id="analytics-period" name="days">
+                {% for period in periods %}
+                <option value="{{ period }}"{% if days == period %} selected{% endif %}>{{ period }} derniers jours</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="crm-button" type="submit">Appliquer</button>
+    </form>
+
+    <p class="analytics-privacy-note">Ces indicateurs sont agrégés. Aucun nom, téléphone, e-mail, réponse au questionnaire, adresse IP ou parcours individuel n’est affiché. Les identifiants anonymes sont supprimés après {{ retention_days }} jours.</p>
+
+    <section aria-labelledby="analytics-summary-title">
+        <div class="dashboard-section-heading">
+            <div><p class="diagnostic-eyebrow">Vue d’ensemble</p><h2 id="analytics-summary-title">Indicateurs clés</h2></div>
+            <span>Visites inactives depuis plus de 30 minutes : considérées comme arrêtées.</span>
+        </div>
+        <div class="crm-stats analytics-stats">
+            <article><span>Visites du formulaire</span><strong>{{ total_visits }}</strong><small>Parcours anonymes observés</small></article>
+            <article><span>Candidatures envoyées</span><strong>{{ completed_visits }}</strong><small>Confirmées par le serveur</small></article>
+            <article><span>Taux de conversion</span><strong>{{ completion_rate }}%</strong><small>Envois / visites</small></article>
+            <article><span>Arrêts estimés</span><strong>{{ abandoned_visits }}</strong><small>{{ active_visits }} visite(s) encore active(s)</small></article>
+        </div>
+    </section>
+
+    <div class="analytics-action-stats">
+        <article><span>Clics sur « Continuer »</span><strong>{{ continue_clicks }}</strong></article>
+        <article><span>Clics sur « Étape précédente »</span><strong>{{ previous_clicks }}</strong></article>
+        <article><span>Tentatives d’envoi</span><strong>{{ submit_attempts }}</strong></article>
+    </div>
+
+    <section class="crm-panel analytics-panel" aria-labelledby="analytics-funnel-title">
+        <div class="dashboard-section-heading">
+            <div><p class="diagnostic-eyebrow">Progression</p><h2 id="analytics-funnel-title">Où les visiteurs s’arrêtent</h2></div>
+        </div>
+        {% for funnel in funnels %}
+        <section class="analytics-campaign-funnel" aria-label="Parcours {{ funnel.campaign.name }}">
+            {% if not selected_campaign %}<h3>{{ funnel.campaign.name }}</h3>{% endif %}
+            <ol>
+                {% for step in funnel.steps %}
+                <li>
+                    <div class="analytics-funnel-heading">
+                        <div><span>Étape {{ step.number }}</span><strong>{{ step.title }}</strong></div>
+                        <strong>{{ step.reached }} <small>visite(s) · {{ step.percentage }}%</small></strong>
+                    </div>
+                    <div class="analytics-funnel-track" role="img" aria-label="{{ step.percentage }} pour cent des visites ont atteint l’étape {{ step.number }}">
+                        <span style="width: {{ step.percentage }}%;"></span>
+                    </div>
+                    <p>{{ step.stopped }} arrêt(s) estimé(s) à cette étape</p>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+        {% empty %}
+        <p class="analytics-empty">Aucune campagne n’est encore disponible pour les statistiques.</p>
+        {% endfor %}
+    </section>
+
+    <section class="crm-panel analytics-panel" aria-labelledby="analytics-fields-title">
+        <div class="dashboard-section-heading">
+            <div><p class="diagnostic-eyebrow">Interactions et friction</p><h2 id="analytics-fields-title">Champs les plus sollicités</h2></div>
+            <span>Les valeurs saisies ne sont jamais mesurées.</span>
+        </div>
+        <div class="table-wrap">
+            <table class="crm-table analytics-field-table">
+                <thead><tr><th>Champ</th><th>Clics</th><th>Événements de focus</th><th>Erreurs de validation</th></tr></thead>
+                <tbody>
+                {% for field in field_metrics %}
+                    <tr>
+                        <td>{% if not selected_campaign %}<small>{{ field.campaign }}</small><br>{% endif %}{{ field.label }}</td>
+                        <td>{{ field.clicks }}</td>
+                        <td>{{ field.focuses }}</td>
+                        <td>{{ field.errors }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">Aucune interaction avec les champs sur cette période.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+{% endblock %}

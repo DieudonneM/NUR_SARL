@@ -211,6 +211,29 @@ class DiagnosticSubmission(models.Model):
         return self.evaluated_score if self.evaluated_score is not None else self.score
 
 
+class DiagnosticFormVisit(models.Model):
+    visit_id = models.UUIDField(primary_key=True, editable=False)
+    campaign = models.ForeignKey(
+        DiagnosticCampaign, on_delete=models.CASCADE, related_name="form_visits"
+    )
+    started_at = models.DateTimeField(default=timezone.now, db_index=True)
+    last_seen_at = models.DateTimeField(default=timezone.now, db_index=True)
+    current_step = models.PositiveSmallIntegerField(default=1)
+    highest_step = models.PositiveSmallIntegerField(default=1)
+    continue_clicks = models.PositiveIntegerField(default=0)
+    previous_clicks = models.PositiveIntegerField(default=0)
+    submit_attempts = models.PositiveIntegerField(default=0)
+    field_clicks = models.JSONField(default=dict)
+    field_focuses = models.JSONField(default=dict)
+    validation_errors = models.JSONField(default=dict)
+    completed = models.BooleanField(default=False, db_index=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+        verbose_name = "Visite anonyme du formulaire"
+        verbose_name_plural = "Visites anonymes du formulaire"
+
+
 class DiagnosticStatusHistory(models.Model):
     submission = models.ForeignKey(
         DiagnosticSubmission, on_delete=models.CASCADE, related_name="status_history"

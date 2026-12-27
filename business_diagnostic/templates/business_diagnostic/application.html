@@ -49,18 +49,19 @@
         <h2>Parlez-nous de votre pharmacie.</h2>
         <p>{{ campaign.questionnaire.intro }}</p>
     </div>
-    <form method="post" class="diagnostic-form" novalidate data-wizard>
+    <form method="post" class="diagnostic-form" novalidate data-wizard data-form-analytics data-track-url="{% url 'diagnostic-form-track' campaign.slug %}" data-campaign="{{ campaign.slug }}">
         {% csrf_token %}
         {% if form.non_field_errors %}
         <div class="diagnostic-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
         {% endif %}
         {{ form.company_website }}
+        <input type="hidden" name="analytics_visit_id" data-analytics-visit-id>
         <div class="wizard-progress" aria-live="polite">
             <span data-step-label>Étape 1 sur 4</span>
             <div class="wizard-progress-track" role="progressbar" aria-label="Progression du formulaire" aria-valuemin="1" aria-valuemax="{{ sections|length }}" aria-valuenow="1"><span data-progress-bar></span></div>
         </div>
         {% for section in sections %}
-        <fieldset class="wizard-step">
+        <fieldset class="wizard-step" data-step="{{ forloop.counter }}">
             <legend tabindex="-1">{{ section.title }}</legend>
             <div class="diagnostic-field-grid">
                 {% for field in section.bound_fields %}
@@ -87,10 +88,12 @@
             <button type="submit" class="diagnostic-button" data-submit hidden>Envoyer ma candidature <span aria-hidden="true">→</span></button>
         </div>
         <p class="diagnostic-privacy">{{ campaign.public_content.privacy_notice }}</p>
+        <p class="analytics-disclosure">Pour améliorer ce formulaire, nous mesurons de façon anonyme les étapes consultées, les clics et les erreurs. Un identifiant aléatoire temporaire relie les événements d’une même visite pendant {{ analytics_retention_days }} jours. Vos réponses et coordonnées ne sont pas incluses dans ces statistiques, affichées uniquement sous forme agrégée.</p>
     </form>
 </section>
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'js/home.js' %}"></script>
 <script src="{% static 'business_diagnostic/js/diagnostic.js' %}"></script>
+<script src="{% static 'business_diagnostic/js/form-analytics.js' %}"></script>
 {% endblock %}

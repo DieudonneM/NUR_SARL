@@ -518,37 +518,370 @@
     padding-top: 1.2rem;
 }
 
-.confirmation-page {
-    align-items: flex-start;
+.analytics-disclosure,
+.analytics-privacy-note {
+    background: #f3f5f0;
+    border: 1px solid rgba(23, 32, 31, .1);
+    border-radius: .7rem;
+    color: #505a54;
+    font-size: .82rem;
+    line-height: 1.6;
+    padding: .85rem 1rem;
+}
+
+.analytics-disclosure {
+    margin-top: .8rem;
+}
+
+.analytics-privacy-note {
+    margin-bottom: 1.5rem;
+}
+
+.analytics-page .crm-heading > div > p:last-child {
+    line-height: 1.6;
+    margin-top: .7rem;
+    max-width: 46rem;
+}
+
+.analytics-filters {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+}
+
+.analytics-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-block: 1rem 1.5rem;
+}
+
+.analytics-stats article small {
+    color: #626963;
+    font-size: .75rem;
+    line-height: 1.4;
+}
+
+.analytics-action-stats {
+    display: grid;
+    gap: .8rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-block: 1rem 1.5rem;
+}
+
+.analytics-action-stats article {
+    align-items: center;
+    background: #17201f;
+    border-radius: .8rem;
+    color: #fffdf8;
     display: flex;
-    flex-direction: column;
     gap: 1rem;
-    justify-content: center;
-    min-height: 76vh;
-    padding-block: 9rem 5rem;
+    justify-content: space-between;
+    padding: 1rem 1.2rem;
+}
+
+.analytics-action-stats article span {
+    color: #d0d5d0;
+    font-size: .82rem;
+}
+
+.analytics-action-stats article strong {
+    font-family: "Manrope", sans-serif;
+    font-size: 1.6rem;
+}
+
+.analytics-panel {
+    margin-block: 1rem;
+}
+
+.analytics-campaign-funnel + .analytics-campaign-funnel {
+    border-top: 1px solid rgba(23, 32, 31, .12);
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+}
+
+.analytics-campaign-funnel h3 {
+    font-family: "Manrope", sans-serif;
+    margin-bottom: 1rem;
+}
+
+.analytics-campaign-funnel ol {
+    display: grid;
+    gap: 1.2rem;
+    list-style: none;
+    padding: 0;
+}
+
+.analytics-campaign-funnel li {
+    display: grid;
+    gap: .5rem;
+}
+
+.analytics-funnel-heading {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.analytics-funnel-heading > div {
+    display: grid;
+    gap: .2rem;
+}
+
+.analytics-funnel-heading > div > span,
+.analytics-funnel-heading > strong > small,
+.analytics-campaign-funnel li > p {
+    color: #626963;
+    font-size: .78rem;
+}
+
+.analytics-funnel-heading > strong {
+    white-space: nowrap;
+}
+
+.analytics-funnel-track {
+    background: #ebe8e0;
+    border-radius: 99px;
+    height: .55rem;
+    overflow: hidden;
+}
+
+.analytics-funnel-track span {
+    background: linear-gradient(90deg, #a3381c, #d07a53);
+    border-radius: inherit;
+    display: block;
+    height: 100%;
+    transition: width 350ms ease;
+}
+
+.analytics-empty {
+    color: #626963;
+    padding-block: 1rem;
+}
+
+.analytics-field-table {
+    min-width: 42rem;
+}
+
+.analytics-field-table td:first-child {
+    white-space: normal;
+}
+
+.analytics-field-table td small {
+    color: #626963;
+    font-size: .74rem;
+}
+
+.confirmation-page {
+    padding-block: 9rem 6rem;
+}
+
+.confirmation-success {
+    background:
+        radial-gradient(circle at 100% 0, rgba(163, 56, 28, .09), transparent 34%),
+        linear-gradient(135deg, #fffdf8, #f5f1e9);
+    border: 1px solid rgba(23, 32, 31, .1);
+    border-radius: 1.5rem;
+    box-shadow: 0 1.5rem 4rem rgba(23, 32, 31, .08);
+    margin-bottom: 1.2rem;
+    margin-inline: auto;
+    max-width: 76rem;
+    padding: clamp(2rem, 5vw, 4rem);
 }
 
 .confirmation-check {
     align-items: center;
-    background: #d9e8dc;
+    background: linear-gradient(145deg, #e1f0e2, #cce4d0);
+    border: 1px solid rgba(29, 101, 57, .12);
     border-radius: 50%;
     color: #1d6539;
     display: flex;
     font-size: 1.7rem;
-    height: 3.6rem;
+    height: 4rem;
     justify-content: center;
-    width: 3.6rem;
+    margin-bottom: 1.5rem;
+    width: 4rem;
 }
 
 .confirmation-page h1 {
     font-size: clamp(2.7rem, 6vw, 5rem);
 }
 
-.confirmation-page > p:not(.diagnostic-eyebrow),
-.confirmation-page > strong {
+.confirmation-message {
     font-size: 1.08rem;
     line-height: 1.7;
     max-width: 47rem;
+    margin-top: 1rem;
+}
+
+.confirmation-reference {
+    align-items: center;
+    background: rgba(255, 255, 255, .72);
+    border: 1px solid rgba(23, 32, 31, .1);
+    border-radius: .75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem 1rem;
+    margin-top: 1.5rem;
+    max-width: max-content;
+    padding: .8rem 1rem;
+}
+
+.confirmation-reference span {
+    color: #5b625e;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.confirmation-reference strong {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: .82rem;
+    overflow-wrap: anywhere;
+}
+
+.confirmation-follow-up {
+    display: grid;
+    gap: 1.2rem;
+    grid-template-columns: minmax(0, 1.2fr) minmax(17rem, .8fr);
+    margin-inline: auto;
+    max-width: 76rem;
+}
+
+.confirmation-next,
+.confirmation-portfolio {
+    border: 1px solid rgba(23, 32, 31, .1);
+    border-radius: 1.2rem;
+    padding: clamp(1.4rem, 3vw, 2.2rem);
+}
+
+.confirmation-next {
+    background: #fffdf8;
+}
+
+.confirmation-next h2,
+.confirmation-portfolio h2 {
+    font-family: "Manrope", sans-serif;
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    letter-spacing: -.045em;
+    line-height: 1.12;
+}
+
+.confirmation-next-intro,
+.confirmation-portfolio > p:not(.diagnostic-eyebrow) {
+    font-size: .95rem;
+    line-height: 1.65;
+    margin-top: .8rem;
+}
+
+.confirmation-next-intro {
+    color: #5b625e;
+    max-width: 42rem;
+}
+
+.confirmation-step-list {
+    display: grid;
+    gap: .7rem;
+    list-style: none;
+    margin-top: 1.5rem;
+    padding: 0;
+}
+
+.confirmation-step {
+    align-items: flex-start;
+    background: #fbfaf7;
+    border: 1px solid rgba(23, 32, 31, .1);
+    border-radius: .9rem;
+    display: grid;
+    gap: .9rem;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    padding: 1rem;
+}
+
+.confirmation-step-index {
+    align-items: center;
+    background: #efede7;
+    border-radius: 50%;
+    color: #4a514d;
+    display: inline-flex;
+    font-size: .8rem;
+    font-weight: 800;
+    height: 2.5rem;
+    justify-content: center;
+    width: 2.5rem;
+}
+
+.confirmation-step h3 {
+    font-size: 1rem;
+    line-height: 1.4;
+}
+
+.confirmation-step p {
+    color: #5b625e;
+    font-size: .88rem;
+    line-height: 1.55;
+    margin-top: .25rem;
+}
+
+.confirmation-step.is-complete {
+    background: #f3f8f2;
+    border-color: rgba(29, 101, 57, .2);
+}
+
+.confirmation-step.is-complete .confirmation-step-index {
+    background: #d9ebdc;
+    color: #1d6539;
+}
+
+.confirmation-step.is-current {
+    border-color: rgba(163, 56, 28, .4);
+    box-shadow: 0 0 0 2px rgba(163, 56, 28, .06);
+}
+
+.confirmation-step.is-current .confirmation-step-index {
+    background: #f6e5dc;
+    color: #a3381c;
+}
+
+.confirmation-portfolio {
+    background: linear-gradient(145deg, #17201f, #263632);
+    color: #fffdf8;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.confirmation-portfolio .diagnostic-eyebrow {
+    color: #d7a18e;
+}
+
+.confirmation-portfolio > p:not(.diagnostic-eyebrow) {
+    color: #d0d5d0;
+}
+
+.confirmation-portfolio .diagnostic-button {
+    background: #fffdf8;
+    color: #17201f;
+    margin-top: 1.5rem;
+}
+
+.confirmation-portfolio .diagnostic-button:hover {
+    background: #a3381c;
+    color: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .confirmation-check {
+        animation: confirmation-check-in 560ms cubic-bezier(.22, 1, .36, 1) both;
+    }
+
+    @keyframes confirmation-check-in {
+        from {
+            opacity: 0;
+            transform: scale(.78);
+        }
+
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
 }
 
 .crm-page {
@@ -1074,6 +1407,7 @@
 @media (max-width: 800px) {
     .diagnostic-intro,
     .diagnostic-process,
+    .confirmation-follow-up,
     .crm-grid,
     .detail-top-grid,
     .dashboard-main-grid {
@@ -1093,6 +1427,20 @@
     .diagnostic-hero {
         min-height: 70vh;
         padding-top: 8rem;
+    }
+
+    .confirmation-page {
+        padding-block: 7rem 3rem;
+    }
+
+    .confirmation-success,
+    .confirmation-next,
+    .confirmation-portfolio {
+        border-radius: 1rem;
+    }
+
+    .confirmation-portfolio .diagnostic-button {
+        width: 100%;
     }
 
     .diagnostic-form-section {
@@ -1137,6 +1485,10 @@
         width: 100%;
     }
 
+    .analytics-action-stats {
+        grid-template-columns: 1fr;
+    }
+
     .detail-dl {
         grid-template-columns: 1fr;
         gap: .2rem;
@@ -1168,6 +1520,10 @@
         animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
         scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+
+    .analytics-funnel-track span {
         transition-duration: .01ms !important;
     }
 }

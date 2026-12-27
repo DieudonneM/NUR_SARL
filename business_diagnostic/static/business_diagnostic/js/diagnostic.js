@@ -9,6 +9,14 @@
     const label = form.querySelector("[data-step-label]");
     const progressTrack = form.querySelector(".wizard-progress-track");
     const progress = form.querySelector("[data-progress-bar]");
+    const reportInvalid = (invalid) => {
+        invalid.reportValidity();
+        form.dispatchEvent(
+            new CustomEvent("diagnostic:validation-error", {
+                detail: { step: activeStep + 1, field: invalid.name },
+            })
+        );
+    };
     let activeStep = Math.max(
         0,
         steps.findIndex((step) => step.querySelector(".has-error"))
@@ -42,15 +50,25 @@
         const controls = [...steps[activeStep].querySelectorAll("input, select, textarea")];
         const invalid = controls.find((control) => !control.checkValidity());
         if (invalid) {
-            invalid.reportValidity();
+            reportInvalid(invalid);
             return;
         }
         showStep(Math.min(activeStep + 1, steps.length - 1));
+        form.dispatchEvent(
+            new CustomEvent("diagnostic:step-view", {
+                detail: { step: activeStep + 1 },
+            })
+        );
         focusActiveStep();
     });
 
     back.addEventListener("click", () => {
         showStep(Math.max(activeStep - 1, 0));
+        form.dispatchEvent(
+            new CustomEvent("diagnostic:step-view", {
+                detail: { step: activeStep + 1 },
+            })
+        );
         focusActiveStep();
     });
 
@@ -59,7 +77,7 @@
         const invalid = controls.find((control) => !control.checkValidity());
         if (invalid) {
             event.preventDefault();
-            invalid.reportValidity();
+            reportInvalid(invalid);
         }
     });
 

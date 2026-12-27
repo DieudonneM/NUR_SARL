@@ -3,8 +3,10 @@ import html
 import io
 import json
 import logging
+import uuid
 import zipfile
-from datetime import datetime
+from collections import defaultdict
+from datetime import datetime, timedelta
 from functools import wraps
 
 from django.contrib import messages
@@ -13,10 +15,10 @@ from django.core.exceptions import PermissionDenied
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
-from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import CharField, Count, F, Q
+from django.db import DatabaseError, IntegrityError, OperationalError, transaction
+from django.db.models import CharField, Count, F, Q, Sum
 from django.db.models.functions import Cast, Coalesce, TruncDate
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
@@ -25,6 +27,7 @@ from .forms import DiagnosticApplicationForm
 from .scoring import calculate_score
 from .models import (
     DiagnosticCampaign,
+    DiagnosticFormVisit,
     DiagnosticInteraction,
     DiagnosticStatusHistory,
     DiagnosticSubmission,
@@ -32,6 +35,8 @@ from .models import (
 )
 
 logger = logging.getLogger(__name__)
+FORM_ANALYTICS_RETENTION_DAYS = 90
+FORM_ANALYTICS_EVENT_LIMIT = 600
 
 def private_view(view):
     @login_required(login_url="diagnostic-login")
@@ -141,6 +146,12 @@ def diagnostic_application(request, campaign_slug):
                     )
                     response_status = 503
                 else:
+                    try:
+                        _mark_form_visit_completed(request, campaign)
+                    except DatabaseError:
+                        logger.exception(
+                            "Could not mark the anonymous diagnostic form visit as completed."
+                        )
                     return redirect(
                         "diagnostic-confirmation",
                         submission_id=submission.public_id,
@@ -159,6 +170,7 @@ def diagnostic_application(request, campaign_slug):
             "campaign": campaign,
             "form": form,
             "sections": sections,
+            "analytics_retention_days": FORM_ANALYTICS_RETENTION_DAYS,
         },
         status=response_status,
     )
@@ -174,6 +186,148 @@ def diagnostic_confirmation(request, submission_id):
         "business_diagnostic/confirmation.html",
         {"campaign": submission.campaign, "submission": submission},
     )
+
+
+def _purge_expired_form_visits():
+    if not cache.add(
+        "diagnostic-form-analytics:purge",
+        1,
+        timeout=24 * 60 * 60,
+    ):
+        return
+    try:
+        DiagnosticFormVisit.objects.filter(
+            started_at__lt=timezone.now()
+            - timedelta(days=FORM_ANALYTICS_RETENTION_DAYS)
+        ).delete()
+    except DatabaseError:
+        cache.delete("diagnostic-form-analytics:purge")
+        logger.exception("Could not purge expired diagnostic form analytics.")
+
+
+@require_http_methods(["POST"])
+def diagnostic_form_track(request, campaign_slug):
+    content_length = request.META.get("CONTENT_LENGTH", "")
+    if content_length.isdigit() and int(content_length) > 2048:
+        return JsonResponse({"error": "Payload trop volumineux."}, status=413)
+    body = request.body
+    if len(body) > 2048:
+        return JsonResponse({"error": "Payload trop volumineux."}, status=413)
+    try:
+        payload = json.loads(body)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({"error": "Événement JSON invalide."}, status=400)
+    if not isinstance(payload, dict) or set(payload) - {
+        "visit_id",
+        "event",
+        "step",
+        "field",
+    }:
+        return JsonResponse({"error": "Événement invalide."}, status=400)
+
+    try:
+        visit_id = uuid.UUID(payload.get("visit_id", ""))
+    except (AttributeError, TypeError, ValueError):
+        return JsonResponse({"error": "Identifiant de visite invalide."}, status=400)
+
+    event = payload.get("event")
+    if not isinstance(event, str) or event not in {
+        "start",
+        "step_view",
+        "continue",
+        "back",
+        "field_click",
+        "field_focus",
+        "validation_error",
+        "submit",
+        "exit",
+    }:
+        return JsonResponse({"error": "Type d'événement invalide."}, status=400)
+
+    campaign = _active_campaign(campaign_slug)
+    sections = campaign.questionnaire.get("sections", [])
+    step = payload.get("step")
+    if type(step) is not int or not 1 <= step <= len(sections):
+        return JsonResponse({"error": "Étape invalide."}, status=400)
+
+    field_id = payload.get("field")
+    fields = {
+        definition["id"]
+        for section in sections
+        for definition in section.get("fields", [])
+    }
+    if event in {"field_click", "field_focus", "validation_error"}:
+        if not isinstance(field_id, str) or field_id not in fields:
+            return JsonResponse({"error": "Champ invalide."}, status=400)
+    elif field_id is not None:
+        return JsonResponse({"error": "Champ inattendu."}, status=400)
+
+    throttle_key = f"diagnostic-form-track:{campaign.pk}:{visit_id}"
+    if not cache.add(throttle_key, 1, timeout=3600):
+        attempts = cache.incr(throttle_key)
+    else:
+        attempts = 1
+    if attempts > FORM_ANALYTICS_EVENT_LIMIT:
+        return JsonResponse({"error": "Trop d'événements."}, status=429)
+
+    _purge_expired_form_visits()
+    now = timezone.now()
+    defaults = {
+        "current_step": step,
+        "highest_step": step if event in {"start", "step_view"} else 1,
+    }
+    with transaction.atomic():
+        visit, _ = DiagnosticFormVisit.objects.select_for_update().get_or_create(
+            visit_id=visit_id,
+            defaults={"campaign": campaign, **defaults},
+        )
+        if visit.campaign_id != campaign.pk:
+            return JsonResponse({"error": "Campagne incompatible."}, status=400)
+
+        visit.last_seen_at = now
+        if event in {"start", "step_view", "exit"}:
+            visit.current_step = step
+        if event in {"start", "step_view"}:
+            visit.highest_step = max(visit.highest_step, step)
+        if event == "continue":
+            visit.continue_clicks = min(visit.continue_clicks + 1, 100000)
+        elif event == "back":
+            visit.previous_clicks = min(visit.previous_clicks + 1, 100000)
+        elif event == "submit":
+            visit.submit_attempts = min(visit.submit_attempts + 1, 100000)
+        elif event in {"field_click", "field_focus", "validation_error"}:
+            counter_field = {
+                "field_click": "field_clicks",
+                "field_focus": "field_focuses",
+                "validation_error": "validation_errors",
+            }[event]
+            counters = getattr(visit, counter_field).copy()
+            counters[field_id] = min(counters.get(field_id, 0) + 1, 100000)
+            setattr(visit, counter_field, counters)
+        visit.save()
+
+    return JsonResponse({"ok": True})
+
+
+def _mark_form_visit_completed(request, campaign):
+    raw_visit_id = request.POST.get("analytics_visit_id", "")
+    try:
+        visit_id = uuid.UUID(raw_visit_id)
+    except (AttributeError, TypeError, ValueError):
+        return
+
+    final_step = len(campaign.questionnaire.get("sections", [])) or 1
+    with transaction.atomic():
+        visit = DiagnosticFormVisit.objects.select_for_update().filter(
+            visit_id=visit_id,
+            campaign=campaign,
+        ).first()
+        if visit is None:
+            return
+        visit.current_step = final_step
+        visit.highest_step = max(visit.highest_step, final_step)
+        visit.completed = True
+        visit.save(update_fields=["current_step", "highest_step", "completed"])
 
 
 def _filtered_submissions(request):
@@ -501,6 +655,153 @@ def diagnostic_submission_list(request):
             "statuses": DiagnosticSubmission.STATUS_CHOICES,
             "campaigns": DiagnosticCampaign.objects.order_by("name"),
             "filters": request.GET,
+        },
+    )
+
+
+@private_view
+def diagnostic_form_analytics(request):
+    _purge_expired_form_visits()
+    campaigns = list(DiagnosticCampaign.objects.order_by("name"))
+    requested_campaign = request.GET.get("campaign", "")
+    if requested_campaign == "all":
+        selected_campaign = None
+    elif requested_campaign:
+        selected_campaign = get_object_or_404(
+            DiagnosticCampaign, slug=requested_campaign
+        )
+    else:
+        selected_campaign = next(
+            (campaign for campaign in campaigns if campaign.is_active),
+            campaigns[0] if campaigns else None,
+        )
+
+    raw_days = request.GET.get("days", "30")
+    days = int(raw_days) if raw_days in {"7", "30", "90"} else 30
+    cutoff = timezone.now() - timedelta(days=days)
+    visits = DiagnosticFormVisit.objects.filter(started_at__gte=cutoff)
+    if selected_campaign:
+        visits = visits.filter(campaign=selected_campaign)
+
+    summary = visits.aggregate(
+        total=Count("visit_id"),
+        completed=Count("visit_id", filter=Q(completed=True)),
+        continue_clicks=Sum("continue_clicks"),
+        previous_clicks=Sum("previous_clicks"),
+        submit_attempts=Sum("submit_attempts"),
+    )
+    total_visits = summary["total"]
+    completed_visits = summary["completed"]
+    inactive_before = timezone.now() - timedelta(minutes=30)
+    abandoned = visits.filter(
+        completed=False,
+        last_seen_at__lt=inactive_before,
+    )
+    active_visits = visits.filter(
+        completed=False,
+        last_seen_at__gte=inactive_before,
+    ).count()
+
+    campaigns_for_funnel = (
+        [selected_campaign] if selected_campaign else campaigns
+    )
+    funnels = []
+    for campaign in campaigns_for_funnel:
+        campaign_visits = visits.filter(campaign=campaign)
+        campaign_total = campaign_visits.count()
+        steps = []
+        for step_number, section in enumerate(
+            campaign.questionnaire.get("sections", []), start=1
+        ):
+            reached = campaign_visits.filter(
+                highest_step__gte=step_number
+            ).count()
+            steps.append(
+                {
+                    "number": step_number,
+                    "title": section["title"],
+                    "reached": reached,
+                    "percentage": round(reached / campaign_total * 100)
+                    if campaign_total
+                    else 0,
+                    "stopped": abandoned.filter(
+                        campaign=campaign,
+                        current_step=step_number,
+                    ).count(),
+                }
+            )
+        funnels.append({"campaign": campaign, "steps": steps})
+
+    field_labels = {}
+    for campaign in campaigns:
+        if selected_campaign and campaign.pk != selected_campaign.pk:
+            continue
+        for section in campaign.questionnaire.get("sections", []):
+            for definition in section["fields"]:
+                field_labels[(campaign.pk, definition["id"])] = (
+                    campaign.name,
+                    definition["label"],
+                )
+
+    field_counts = defaultdict(
+        lambda: {"clicks": 0, "focuses": 0, "errors": 0}
+    )
+    for campaign_id, clicks, focuses, errors in visits.values_list(
+        "campaign_id", "field_clicks", "field_focuses", "validation_errors"
+    ):
+        for metric, counts in (
+            ("clicks", clicks),
+            ("focuses", focuses),
+            ("errors", errors),
+        ):
+            for field_id, count in counts.items():
+                field_counts[(campaign_id, field_id)][metric] += count
+
+    field_metrics = []
+    for key, counts in field_counts.items():
+        campaign_name, field_label = field_labels.get(
+            key, ("Campagne", key[1])
+        )
+        field_metrics.append(
+            {
+                "campaign": campaign_name,
+                "label": field_label,
+                **counts,
+            }
+        )
+    field_metrics.sort(
+        key=lambda item: (
+            item["errors"],
+            item["clicks"],
+            item["focuses"],
+        ),
+        reverse=True,
+    )
+
+    return render(
+        request,
+        "business_diagnostic/form_analytics.html",
+        {
+            "campaigns": campaigns,
+            "selected_campaign": selected_campaign,
+            "selected_campaign_slug": (
+                selected_campaign.slug if selected_campaign else "all"
+            ),
+            "days": days,
+            "periods": (7, 30, 90),
+            "total_visits": total_visits,
+            "completed_visits": completed_visits,
+            "completion_rate": round(completed_visits / total_visits * 100, 1)
+            if total_visits
+            else 0,
+            "abandoned_visits": abandoned.count(),
+            "active_visits": active_visits,
+            "continue_clicks": summary["continue_clicks"] or 0,
+            "previous_clicks": summary["previous_clicks"] or 0,
+            "submit_attempts": summary["submit_attempts"] or 0,
+            "funnels": funnels,
+            "field_metrics": field_metrics,
+            "retention_days": FORM_ANALYTICS_RETENTION_DAYS,
         },
     )
 

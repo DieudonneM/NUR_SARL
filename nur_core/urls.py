@@ -11,6 +11,8 @@ from business_diagnostic.views import (
     diagnostic_confirmation,
     diagnostic_dashboard,
     diagnostic_export,
+    diagnostic_form_analytics,
+    diagnostic_form_track,
     diagnostic_submission_detail,
     diagnostic_submission_list,
 )
@@ -41,11 +43,21 @@ urlpatterns = [
         name="diagnostic-application",
     ),
     path(
+        "business-diagnostic/<slug:campaign_slug>/form-events/",
+        diagnostic_form_track,
+        name="diagnostic-form-track",
+    ),
+    path(
         "business-diagnostic/confirmation/<uuid:submission_id>/",
         diagnostic_confirmation,
         name="diagnostic-confirmation",
     ),
     path("gestion/business-diagnostic/", diagnostic_dashboard, name="diagnostic-dashboard"),
+    path(
+        "gestion/business-diagnostic/parcours/",
+        diagnostic_form_analytics,
+        name="diagnostic-form-analytics",
+    ),
     path(
         "gestion/business-diagnostic/candidatures/",
         diagnostic_submission_list,

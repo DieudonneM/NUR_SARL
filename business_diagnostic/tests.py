@@ -1,4 +1,6 @@
 import io
+import json
+import uuid
 import zipfile
 from datetime import timedelta
 from io import StringIO
@@ -16,6 +18,7 @@ from .config import PHARMACY_SCORING_RULES
 from .scoring import calculate_score
 from .models import (
     DiagnosticCampaign,
+    DiagnosticFormVisit,
     DiagnosticInteraction,
     DiagnosticStatusHistory,
     DiagnosticSubmission,
@@ -94,14 +97,40 @@ class DiagnosticApplicationTests(TestCase):
         }
 
     def test_valid_submission_is_stored_scored_and_confirmed(self):
-        response = self.client.post(self.url, self.application_data())
+        analytics_visit_id = uuid.uuid4()
+        track_response = self.client.post(
+            reverse(
+                "diagnostic-form-track",
+                kwargs={"campaign_slug": self.campaign.slug},
+            ),
+            data=json.dumps(
+                {
+                    "visit_id": str(analytics_visit_id),
+                    "event": "start",
+                    "step": 1,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(track_response.status_code, 200)
+
+        response = self.client.post(
+            self.url,
+            {
+                **self.application_data(),
+                "analytics_visit_id": str(analytics_visit_id),
+            },
+        )
 
         self.assertEqual(response.status_code, 302)
         submission = DiagnosticSubmission.objects.get()
+        visit = DiagnosticFormVisit.objects.get(pk=analytics_visit_id)
         self.assertEqual(submission.status, "new")
         self.assertEqual(submission.source, self.campaign.source)
         self.assertEqual(submission.score, 100)
         self.assertEqual(submission.answers["video_consent"], False)
+        self.assertTrue(visit.completed)
+        self.assertEqual(visit.highest_step, 4)
         self.assertTrue(
             DiagnosticStatusHistory.objects.filter(
                 submission=submission, previous_status="", new_status="new"
@@ -114,6 +143,11 @@ class DiagnosticApplicationTests(TestCase):
             )
         )
         self.assertContains(confirmation, "Candidature reçue !")
+        self.assertContains(confirmation, "Notre équipe va étudier les informations transmises.")
+        self.assertContains(confirmation, "Notre analyse")
+        self.assertContains(
+            confirmation, reverse("home") + "#realisations"
+        )
         self.assertNotContains(confirmation, submission.contact_phone)
 
     def test_duplicate_phone_is_rejected_without_overwriting_first_application(self):
@@ -185,9 +219,59 @@ class DiagnosticBackofficeTests(TestCase):
 
     def test_private_backoffice_requires_permission(self):
         response = self.client.get(reverse("diagnostic-dashboard"))
+        analytics_response = self.client.get(
+            reverse("diagnostic-form-analytics")
+        )
 
         self.assertEqual(response.status_code, 302)
         self.assertIn("/connexion/", response["Location"])
+        self.assertEqual(analytics_response.status_code, 302)
+
+    def test_form_tracker_stores_only_allowlisted_anonymous_events(self):
+        visit_id = uuid.uuid4()
+        url = reverse(
+            "diagnostic-form-track",
+            kwargs={"campaign_slug": self.campaign.slug},
+        )
+        events = [
+            {"event": "start", "step": 1},
+            {"event": "field_focus", "step": 1, "field": "pharmacy_name"},
+            {"event": "field_click", "step": 1, "field": "pharmacy_name"},
+            {"event": "continue", "step": 1},
+            {"event": "step_view", "step": 2},
+            {"event": "exit", "step": 2},
+        ]
+
+        for event in events:
+            response = self.client.post(
+                url,
+                data=json.dumps({"visit_id": str(visit_id), **event}),
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200)
+
+        visit = DiagnosticFormVisit.objects.get(pk=visit_id)
+        self.assertEqual(visit.current_step, 2)
+        self.assertEqual(visit.highest_step, 2)
+        self.assertEqual(visit.continue_clicks, 1)
+        self.assertEqual(visit.field_focuses, {"pharmacy_name": 1})
+        self.assertEqual(visit.field_clicks, {"pharmacy_name": 1})
+
+        response = self.client.post(
+            url,
+            data=json.dumps(
+                {
+                    "visit_id": str(uuid.uuid4()),
+                    "event": "field_focus",
+                    "step": 1,
+                    "field": "pharmacy_name",
+                    "value": "Réponse personnelle",
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(DiagnosticFormVisit.objects.count(), 1)
 
     def test_user_without_diagnostic_admin_role_is_denied(self):
         user = get_user_model().objects.create_user(
@@ -352,6 +436,43 @@ class DiagnosticBackofficeTests(TestCase):
         self.assertContains(detail, "Kinshasa")
         self.assertContains(dashboard, "Pharmacie Test")
         self.assertContains(dashboard, "File de suivi")
+
+    def test_form_analytics_dashboard_shows_aggregates_not_visit_ids(self):
+        self.create_authorized_user("view_diagnosticsubmission")
+        now = timezone.now()
+        anonymous_visit_id = uuid.uuid4()
+        DiagnosticFormVisit.objects.create(
+            visit_id=anonymous_visit_id,
+            campaign=self.campaign,
+            started_at=now - timedelta(hours=1),
+            last_seen_at=now - timedelta(minutes=31),
+            current_step=2,
+            highest_step=2,
+            continue_clicks=1,
+            field_clicks={"pharmacy_name": 2},
+            field_focuses={"pharmacy_name": 1},
+            validation_errors={"pharmacy_name": 1},
+        )
+        DiagnosticFormVisit.objects.create(
+            visit_id=uuid.uuid4(),
+            campaign=self.campaign,
+            started_at=now - timedelta(minutes=5),
+            last_seen_at=now,
+            current_step=4,
+            highest_step=4,
+            completed=True,
+        )
+
+        response = self.client.get(reverse("diagnostic-form-analytics"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_visits"], 2)
+        self.assertEqual(response.context["completed_visits"], 1)
+        self.assertEqual(response.context["completion_rate"], 50)
+        self.assertEqual(response.context["abandoned_visits"], 1)
+        self.assertEqual(response.context["funnels"][0]["steps"][1]["stopped"], 1)
+        self.assertContains(response, "Erreurs de validation")
+        self.assertNotContains(response, str(anonymous_visit_id))
 
     def test_detail_renders_when_audit_users_are_missing(self):
         self.create_authorized_user("view_diagnosticsubmission")

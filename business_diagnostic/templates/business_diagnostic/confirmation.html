@@ -6,13 +6,39 @@
 <link rel="stylesheet" href="{% static 'business_diagnostic/css/diagnostic.css' %}">
 {% endblock %}
 {% block content %}
-<section class="confirmation-page">
-    <span class="confirmation-check" aria-hidden="true">✓</span>
-    <p class="diagnostic-eyebrow">Référence {{ submission.public_id }}</p>
-    <h1>Candidature reçue !</h1>
-    <p>Merci d'avoir fait confiance à NUR SARL.</p>
-    <p>Votre candidature à {{ campaign.name }} a bien été enregistrée.</p>
-    <p>Notre équipe procédera à son analyse et vous contactera sur WhatsApp si votre pharmacie est retenue pour la prochaine étape.</p>
-    <strong>NUR SARL – Des données aux décisions, des décisions aux résultats.</strong>
+<section class="confirmation-page" data-analytics-complete="{{ campaign.slug }}">
+    <header class="confirmation-success">
+        <span class="confirmation-check" aria-hidden="true">✓</span>
+        <p class="diagnostic-eyebrow">Candidature enregistrée</p>
+        <h1>Candidature reçue !</h1>
+        <p class="confirmation-message">Merci d'avoir fait confiance à NUR SARL. Votre candidature à <strong>{{ campaign.name }}</strong> a bien été enregistrée.</p>
+        <p class="confirmation-reference"><span>Votre référence</span><strong>{{ submission.public_id }}</strong></p>
+    </header>
+
+    <div class="confirmation-follow-up">
+        <section class="confirmation-next" aria-labelledby="confirmation-next-title">
+            <p class="diagnostic-eyebrow">Et maintenant ?</p>
+            <h2 id="confirmation-next-title">Voici les prochaines étapes.</h2>
+            <p class="confirmation-next-intro">Notre équipe va étudier les informations transmises. Si votre pharmacie est retenue, nous vous contacterons sur WhatsApp pour convenir de la suite.</p>
+            <ol class="confirmation-step-list">
+                {% for step in campaign.public_content.process %}
+                <li class="confirmation-step{% if forloop.first %} is-complete{% elif forloop.counter == 2 %} is-current{% endif %}"{% if forloop.counter == 2 %} aria-current="step"{% endif %}>
+                    <span class="confirmation-step-index" aria-hidden="true">{% if forloop.first %}✓{% else %}{{ forloop.counter|stringformat:"02d" }}{% endif %}</span>
+                    <div><h3>{{ step.title }}</h3><p>{{ step.description }}</p></div>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <aside class="confirmation-portfolio">
+            <p class="diagnostic-eyebrow">En attendant</p>
+            <h2>Découvrez les réalisations de NUR.</h2>
+            <p>Explorez des solutions conçues pour aider les organisations à mieux piloter leurs activités et leurs projets.</p>
+            <a class="diagnostic-button" href="{% url 'home' %}#realisations">Parcourir nos réalisations <span aria-hidden="true">→</span></a>
+        </aside>
+    </div>
 </section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'business_diagnostic/js/form-analytics.js' %}"></script>
 {% endblock %}
