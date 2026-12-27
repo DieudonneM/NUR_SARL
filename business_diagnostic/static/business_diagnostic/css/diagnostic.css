@@ -173,71 +173,136 @@
 }
 
 .diagnostic-form-section {
-    background: #fffdf8;
-    border-radius: 1.2rem;
+    background: linear-gradient(135deg, #fffdf8 0%, #f5f1e9 100%);
+    border: 1px solid rgba(23, 32, 31, .09);
+    border-radius: 1.5rem;
+    box-shadow: 0 2rem 5rem rgba(23, 32, 31, .08);
+    isolation: isolate;
     margin-bottom: 6rem;
+    overflow: hidden;
     padding-block: clamp(2rem, 5vw, 4.5rem);
+    position: relative;
+    scroll-margin-top: 7rem;
+}
+
+.diagnostic-form-section::before {
+    background: radial-gradient(circle, rgba(163, 56, 28, .09), transparent 68%);
+    border-radius: 50%;
+    content: "";
+    height: 34rem;
+    pointer-events: none;
+    position: absolute;
+    right: -15rem;
+    top: -19rem;
+    width: 34rem;
+    z-index: 0;
 }
 
 .diagnostic-form-heading {
     margin: 0 auto 2.5rem;
     max-width: 48rem;
+    position: relative;
+    z-index: 1;
 }
 
 .diagnostic-form-heading > p:last-child {
     line-height: 1.6;
     margin-top: 1rem;
+    max-width: 42rem;
 }
 
 .diagnostic-form {
+    background: rgba(255, 255, 255, .86);
+    border: 1px solid rgba(23, 32, 31, .1);
+    border-radius: 1.2rem;
+    box-shadow: 0 1.2rem 3.2rem rgba(23, 32, 31, .08);
     margin: 0 auto;
     max-width: 48rem;
+    padding: clamp(1.2rem, 3.5vw, 2.5rem);
+    position: relative;
+    z-index: 1;
 }
 
 .wizard-progress {
-    color: #5b625e;
+    align-items: center;
+    color: #17201f;
     display: grid;
-    font-size: .85rem;
-    gap: .65rem;
-    margin-bottom: 2rem;
+    font-size: .82rem;
+    font-weight: 700;
+    gap: 1rem;
+    grid-template-columns: auto minmax(5rem, 1fr);
+    margin-bottom: 2.3rem;
+}
+
+.wizard-progress > span {
+    background: #f3eee5;
+    border: 1px solid rgba(23, 32, 31, .08);
+    border-radius: 99px;
+    padding: .5rem .85rem;
+    white-space: nowrap;
 }
 
 .wizard-progress-track {
-    background: #e8e4dc;
+    background: #e9e5dc;
     border-radius: 99px;
-    height: .35rem;
+    height: .45rem;
     overflow: hidden;
 }
 
 .wizard-progress-track span {
-    background: #a3381c;
+    background: linear-gradient(90deg, #a3381c, #d07a53);
     display: block;
     height: 100%;
-    transition: width 180ms ease;
+    transition: width 500ms cubic-bezier(.22, 1, .36, 1);
 }
 
 .wizard-step {
     border: 0;
     min-width: 0;
+    padding: 0;
+}
+
+.wizard-step:not([hidden]) {
+    animation: wizard-step-enter 420ms cubic-bezier(.22, 1, .36, 1) both;
 }
 
 .wizard-step legend {
     font-family: "Manrope", sans-serif;
-    font-size: 1.5rem;
+    font-size: clamp(1.35rem, 3vw, 1.7rem);
     font-weight: 800;
-    margin-bottom: 1.35rem;
+    margin-bottom: 1.6rem;
+    max-width: 100%;
+}
+
+.wizard-step legend:focus-visible {
+    border-radius: .2rem;
+    outline: 2px solid rgba(163, 56, 28, .55);
+    outline-offset: 5px;
+}
+
+@keyframes wizard-step-enter {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .diagnostic-field-grid,
 .crm-form {
     display: grid;
-    gap: 1.2rem;
+    gap: 1.35rem 1rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .diagnostic-field {
     display: grid;
-    gap: .45rem;
+    gap: .55rem;
+    min-width: 0;
 }
 
 .diagnostic-field:has(textarea),
@@ -251,8 +316,10 @@
 .crm-form label,
 .crm-inline-form label,
 .filter-form label {
+    color: #28312e;
     font-size: .9rem;
     font-weight: 700;
+    line-height: 1.45;
 }
 
 .diagnostic-control,
@@ -263,34 +330,43 @@
 .filter-form input,
 .filter-form select {
     background: white;
-    border: 1px solid #c9c8c0;
-    border-radius: .55rem;
+    border: 1px solid #d5d4cb;
+    border-radius: .75rem;
     color: #17201f;
     font: inherit;
-    min-height: 2.8rem;
-    padding: .7rem .8rem;
+    min-height: 3.2rem;
+    padding: .75rem .9rem;
+    transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
     width: 100%;
 }
 
 .diagnostic-control:focus,
+.diagnostic-control:focus-visible,
 .crm-form input:focus,
 .crm-form select:focus,
 .crm-form textarea:focus,
 .filter-form input:focus,
-.filter-form select:focus {
+.filter-form select:focus,
+.diagnostic-control:focus-visible {
     border-color: #a3381c;
-    outline: 2px solid rgba(163, 56, 28, .18);
+    box-shadow: 0 0 0 4px rgba(163, 56, 28, .12);
+    outline: none;
+}
+
+.diagnostic-control:hover:not(:focus) {
+    border-color: #a8a79d;
 }
 
 .diagnostic-field textarea,
 .crm-form textarea {
-    min-height: 7rem;
+    line-height: 1.6;
+    min-height: 8rem;
     resize: vertical;
 }
 
 .diagnostic-field ul {
     display: grid;
-    gap: .6rem;
+    gap: .65rem;
     list-style: none;
 }
 
@@ -300,29 +376,64 @@
     align-items: flex-start;
     display: flex;
     font-weight: 500;
-    gap: .65rem;
+    gap: .75rem;
     line-height: 1.5;
+}
+
+.diagnostic-field li label,
+.consent-control {
+    background: #fbfaf7;
+    border: 1px solid #e3e1d8;
+    border-radius: .8rem;
+    cursor: pointer;
+    min-height: 3.15rem;
+    padding: .85rem 1rem;
+    transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.diagnostic-field li label:hover,
+.consent-control:hover {
+    border-color: rgba(163, 56, 28, .45);
+    transform: translateY(-1px);
+}
+
+.diagnostic-field li label:has(input:checked),
+.consent-control:has(input:checked) {
+    background: #fff5ef;
+    border-color: #b94d2d;
+    box-shadow: inset 0 0 0 1px rgba(163, 56, 28, .12);
+}
+
+.diagnostic-field li label:focus-within,
+.consent-control:focus-within {
+    box-shadow: 0 0 0 4px rgba(163, 56, 28, .12);
 }
 
 .consent-control input {
     accent-color: #a3381c;
     flex: 0 0 auto;
+    height: 1.1rem;
     margin-top: .2rem;
+    width: 1.1rem;
 }
 
 .diagnostic-choice {
     accent-color: #a3381c;
     flex: 0 0 auto;
+    height: 1.1rem;
     margin-top: .2rem;
+    width: 1.1rem;
 }
 
 .field-error {
     color: #a22020;
     font-size: .83rem;
+    line-height: 1.45;
 }
 
 .has-error .diagnostic-control {
     border-color: #a22020;
+    box-shadow: 0 0 0 3px rgba(162, 32, 32, .09);
 }
 
 .consent-note,
@@ -336,11 +447,37 @@
 }
 
 .wizard-actions {
+    align-items: center;
     display: flex;
     flex-wrap: wrap;
     gap: .8rem;
     justify-content: space-between;
     margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(23, 32, 31, .1);
+}
+
+.wizard-actions .diagnostic-button {
+    box-shadow: 0 .55rem 1.2rem rgba(23, 32, 31, .15);
+    min-height: 3.25rem;
+    padding-inline: 1.5rem;
+}
+
+.wizard-actions .diagnostic-button:hover {
+    box-shadow: 0 .8rem 1.5rem rgba(23, 32, 31, .2);
+}
+
+.wizard-actions .button-secondary {
+    box-shadow: none;
+}
+
+.wizard-actions .button-secondary:hover {
+    box-shadow: 0 .3rem .8rem rgba(23, 32, 31, .08);
+}
+
+.wizard-actions [data-next],
+.wizard-actions [data-submit] {
+    margin-left: auto;
 }
 
 .wizard-actions [hidden],
@@ -351,8 +488,19 @@
 .button-secondary,
 .crm-button-light {
     background: transparent;
-    border: 1px solid #17201f;
+    border: 1px solid rgba(23, 32, 31, .25);
     color: #17201f;
+}
+
+.button-secondary:hover {
+    background: #f3eee5;
+    border-color: #17201f;
+    color: #17201f;
+}
+
+.diagnostic-button:focus-visible {
+    outline: 3px solid rgba(163, 56, 28, .35);
+    outline-offset: 3px;
 }
 
 .diagnostic-errors {
@@ -362,6 +510,12 @@
     color: #8c1d1d;
     margin-bottom: 1rem;
     padding: 1rem;
+}
+
+.diagnostic-privacy {
+    border-top: 1px solid rgba(23, 32, 31, .1);
+    margin-top: 1.5rem;
+    padding-top: 1.2rem;
 }
 
 .confirmation-page {
@@ -941,6 +1095,23 @@
         padding-top: 8rem;
     }
 
+    .diagnostic-form-section {
+        border-radius: 1rem;
+        padding-inline: 1rem;
+        scroll-margin-top: 6rem;
+    }
+
+    .diagnostic-form {
+        border-radius: .95rem;
+        padding: 1.15rem;
+    }
+
+    .wizard-progress {
+        gap: .7rem;
+        grid-template-columns: 1fr;
+        margin-bottom: 1.8rem;
+    }
+
     .dimension-grid,
     .diagnostic-field-grid,
     .crm-form,
@@ -973,5 +1144,30 @@
 
     .detail-dl dd {
         margin-bottom: .65rem;
+    }
+
+    .wizard-actions {
+        align-items: stretch;
+        flex-direction: column-reverse;
+    }
+
+    .wizard-actions .diagnostic-button {
+        width: 100%;
+    }
+
+    .wizard-actions [data-next],
+    .wizard-actions [data-submit] {
+        margin-left: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .diagnostic-form-section *,
+    .diagnostic-form-section *::before,
+    .diagnostic-form-section *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
     }
 }

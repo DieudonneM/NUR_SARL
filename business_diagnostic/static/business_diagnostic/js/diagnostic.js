@@ -7,6 +7,7 @@
     const next = form.querySelector("[data-next]");
     const submit = form.querySelector("[data-submit]");
     const label = form.querySelector("[data-step-label]");
+    const progressTrack = form.querySelector(".wizard-progress-track");
     const progress = form.querySelector("[data-progress-bar]");
     let activeStep = Math.max(
         0,
@@ -22,7 +23,19 @@
         next.hidden = activeStep === steps.length - 1;
         submit.hidden = activeStep !== steps.length - 1;
         label.textContent = `Étape ${activeStep + 1} sur ${steps.length}`;
+        progressTrack.setAttribute("aria-valuenow", String(activeStep + 1));
         progress.style.width = `${((activeStep + 1) / steps.length) * 100}%`;
+    };
+
+    const focusActiveStep = () => {
+        const legend = steps[activeStep].querySelector("legend");
+        legend.focus({ preventScroll: true });
+        legend.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "auto"
+                : "smooth",
+            block: "center",
+        });
     };
 
     next.addEventListener("click", () => {
@@ -33,12 +46,21 @@
             return;
         }
         showStep(Math.min(activeStep + 1, steps.length - 1));
-        form.scrollIntoView({ behavior: "smooth", block: "start" });
+        focusActiveStep();
     });
 
     back.addEventListener("click", () => {
         showStep(Math.max(activeStep - 1, 0));
-        form.scrollIntoView({ behavior: "smooth", block: "start" });
+        focusActiveStep();
+    });
+
+    form.addEventListener("submit", (event) => {
+        const controls = [...steps[activeStep].querySelectorAll("input, select, textarea")];
+        const invalid = controls.find((control) => !control.checkValidity());
+        if (invalid) {
+            event.preventDefault();
+            invalid.reportValidity();
+        }
     });
 
     showStep(activeStep);

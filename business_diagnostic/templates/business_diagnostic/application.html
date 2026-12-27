@@ -57,11 +57,11 @@
         {{ form.company_website }}
         <div class="wizard-progress" aria-live="polite">
             <span data-step-label>Étape 1 sur 4</span>
-            <div class="wizard-progress-track"><span data-progress-bar></span></div>
+            <div class="wizard-progress-track" role="progressbar" aria-label="Progression du formulaire" aria-valuemin="1" aria-valuemax="{{ sections|length }}" aria-valuenow="1"><span data-progress-bar></span></div>
         </div>
         {% for section in sections %}
         <fieldset class="wizard-step">
-            <legend>{{ section.title }}</legend>
+            <legend tabindex="-1">{{ section.title }}</legend>
             <div class="diagnostic-field-grid">
                 {% for field in section.bound_fields %}
                 <div class="diagnostic-field{% if field.errors %} has-error{% endif %}{% if field.field.widget.input_type == 'checkbox' %} checkbox-field{% endif %}">
