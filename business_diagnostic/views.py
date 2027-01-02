@@ -62,7 +62,9 @@ def _active_campaign(campaign_slug):
 
 
 @require_http_methods(["GET", "POST"])
-def diagnostic_application(request, campaign_slug):
+def diagnostic_application(
+    request, campaign_slug, template_name="business_diagnostic/application.html"
+):
     campaign = _active_campaign(campaign_slug)
     response_status = 200
     form = DiagnosticApplicationForm(
@@ -165,7 +167,7 @@ def diagnostic_application(request, campaign_slug):
     ]
     return render(
         request,
-        "business_diagnostic/application.html",
+        template_name,
         {
             "campaign": campaign,
             "form": form,

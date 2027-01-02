@@ -43,6 +43,12 @@ urlpatterns = [
         name="diagnostic-application",
     ),
     path(
+        "business-diagnostic/<slug:campaign_slug>/candidature/",
+        diagnostic_application,
+        {"template_name": "business_diagnostic/application_form.html"},
+        name="diagnostic-application-form",
+    ),
+    path(
         "business-diagnostic/<slug:campaign_slug>/form-events/",
         diagnostic_form_track,
         name="diagnostic-form-track",

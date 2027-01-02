@@ -62,6 +62,23 @@ class DiagnosticApplicationTests(TestCase):
             "diagnostic-application", kwargs={"campaign_slug": self.campaign.slug}
         )
 
+    def test_dedicated_application_form_has_its_own_url(self):
+        form_url = reverse(
+            "diagnostic-application-form",
+            kwargs={"campaign_slug": self.campaign.slug},
+        )
+
+        self.assertEqual(
+            form_url,
+            "/business-diagnostic/pharmacy-checkup/candidature/",
+        )
+        response = self.client.get(form_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(
+            response,
+            "business_diagnostic/application_form.html",
+        )
+
     def application_data(self, phone="243999123456"):
         return {
             "pharmacy_name": "Pharmacie du Centre",

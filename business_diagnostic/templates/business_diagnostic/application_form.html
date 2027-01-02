@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Candidature | NUR Pharmacy Check-Up{% endblock %}
+{% block meta_description %}Déposez votre candidature au NUR Pharmacy Check-Up.{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<link rel="stylesheet" href="{% static 'business_diagnostic/css/diagnostic.css' %}">
+{% endblock %}
+{% block content %}
+<section class="diagnostic-form-section" id="candidature">
+    <div class="diagnostic-form-heading">
+        <p class="diagnostic-eyebrow">Candidature gratuite</p>
+        <h1>Parlez-nous de votre pharmacie.</h1>
+        <p>{{ campaign.questionnaire.intro }}</p>
+    </div>
+    <form method="post" class="diagnostic-form" novalidate data-wizard data-form-analytics data-track-url="{% url 'diagnostic-form-track' campaign.slug %}" data-campaign="{{ campaign.slug }}">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="diagnostic-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        {% endif %}
+        {{ form.company_website }}
+        <input type="hidden" name="analytics_visit_id" data-analytics-visit-id>
+        <div class="wizard-progress" aria-live="polite">
+            <span data-step-label>Étape 1 sur 4</span>
+            <div class="wizard-progress-track" role="progressbar" aria-label="Progression du formulaire" aria-valuemin="1" aria-valuemax="{{ sections|length }}" aria-valuenow="1"><span data-progress-bar></span></div>
+        </div>
+        {% for section in sections %}
+        <fieldset class="wizard-step" data-step="{{ forloop.counter }}">
+            <legend tabindex="-1">{{ section.title }}</legend>
+            <div class="diagnostic-field-grid">
+                {% for field in section.bound_fields %}
+                <div class="diagnostic-field{% if field.errors %} has-error{% endif %}{% if field.field.widget.input_type == 'checkbox' %} checkbox-field{% endif %}">
+                    {% if field.field.widget.input_type == "checkbox" and not field.field.widget.allow_multiple_selected %}
+                    <label class="consent-control" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}</span></label>
+                    {% else %}
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            {% if forloop.counter == 4 %}
+            <p class="consent-note">Le consentement au traitement est obligatoire pour étudier votre dossier. Le consentement vidéo est facultatif : le refuser n'aura aucun effet sur votre candidature.</p>
+            {% endif %}
+        </fieldset>
+        {% endfor %}
+        <div class="wizard-actions">
+            <button type="button" class="diagnostic-button button-secondary" data-previous hidden>Étape précédente</button>
+            <button type="button" class="diagnostic-button" data-next>Continuer <span aria-hidden="true">→</span></button>
+            <button type="submit" class="diagnostic-button" data-submit hidden>Envoyer ma candidature <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="diagnostic-privacy">{{ campaign.public_content.privacy_notice }}</p>
+        <p class="analytics-disclosure">Pour améliorer ce formulaire, nous mesurons de façon anonyme les étapes consultées, les clics et les erreurs. Un identifiant aléatoire temporaire relie les événements d’une même visite pendant {{ analytics_retention_days }} jours. Vos réponses et coordonnées ne sont pas incluses dans ces statistiques, affichées uniquement sous forme agrégée.</p>
+    </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/home.js' %}"></script>
+<script src="{% static 'business_diagnostic/js/diagnostic.js' %}"></script>
+<script src="{% static 'business_diagnostic/js/form-analytics.js' %}"></script>
+{% endblock %}
