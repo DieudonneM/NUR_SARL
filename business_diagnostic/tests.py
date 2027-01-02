@@ -55,6 +55,41 @@ class DiagnosticScoringTests(TestCase):
         },
     }
 )
+class MainNavigationTests(TestCase):
+    def test_anonymous_menu_is_simplified_and_has_no_dashboard(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertContains(response, "Nos expertises")
+        self.assertContains(response, "Réalisations")
+        self.assertContains(response, "Pharmacy Check-Up")
+        self.assertNotContains(response, "Dashboard")
+        self.assertNotContains(response, 'href="/a-propos/"')
+        self.assertNotContains(response, '#partenaires')
+
+    def test_connected_menu_contains_dashboard(self):
+        user = get_user_model().objects.create_user(
+            username="connected-user",
+            password="test-password",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("home"))
+
+        self.assertContains(
+            response,
+            f'href="{reverse("diagnostic-dashboard")}"',
+        )
+        self.assertContains(response, "Dashboard")
+
+
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
 class DiagnosticApplicationTests(TestCase):
     def setUp(self):
         self.campaign = DiagnosticCampaign.objects.get(slug="pharmacy-checkup")
